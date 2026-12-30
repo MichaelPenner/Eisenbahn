@@ -1,29 +1,30 @@
 """
-Smart Railway Control Center - Compact 12.0 deg Elevated Climb System CAD Generator
+Smart Railway Control Center - Symmetric Universal 12.0 deg Elevated Climb System (v2)
 
-Shortened 3-segment / 2-pillar climb designed specifically to mate seamlessly with
-the user's added `pillar.3mf` (40 x 40 x 91.151 mm, flat shelf Z = 79.151 mm,
-sloped ramp shelf -6.1155 deg) and verified for the steam locomotive envelope
-(W1 peak Z = 74.36 mm w/ TPU tires, max width 35.80 mm; W2 pogo pin clearance
-+1.53 mm above wood top).
+Fully universal 3-segment / 2-pillar climb & descent designed to mate with
+Z_shelf = 79.151 mm / Z_top = 91.151 mm bridges and verified for the steam locomotive
+envelope (W1 peak Z = 74.36 mm w/ TPU tires, max width 35.80 mm; W2 pogo pin
+clearance +1.53 mm above wood top).
 
-Compact improvements (39% shorter than the original 881.6 mm / 5-step climb!):
-  1. Exact 3-step modular climb from Ground (Z_top = 12.000 mm) to pillar.3mf
-     (Z_top = 91.151 mm, Z_shelf = 79.151 mm), dZ = 26.3837 mm per step.
-  2. Total horizontal run: 537.0 mm (saves 344.6 mm!) at 12.0 deg (21.26% grade,
-     matching standard wooden BRIO ramps & your ramps.stl at 11.64 deg!).
-  3. Smooth R = 650.0 mm vertical transition curves on Ramp_01 (Entry) and
-     Ramp_03 (Crest): limits W1 3-axle mid-wheel sagitta to 0.51 mm (absorbed
-     by 0.375 mm stub-axle play + 0.41 mm proud TPU tires) and keeps W2 pogo
-     pin clearance at +1.01 mm!
-  4. Built-in 0.40 mm deep x 1.20 mm wide transverse anti-slip traction grooves
-     spaced every 5.0 mm across both wheel groove floors so TPU tires grip firmly.
-  5. Only 1x Ramp_02_Mid_Straight_12deg (prints flat support-free) OR swap in
-     a helical R=182 45-deg curve (Ramp_04_R / Ramp_05_L, dZ = 26.384 mm).
-  6. Only 2 intermediate sloped cradle pillars (L1, L2) with anti-slip ribs &
-     embossed level bars (1, 2), plus flat extension pillar L3 and standard
-     half-length (108 mm) & full-length (216 mm) elevated bridge spans (flat
-     underside at Z = 79.151 mm -> +4.79 mm clear!) with detachable castle railings.
+Symmetric Universal v2 improvements (pitch -12.0 deg for descent — zero separate descent tracks!):
+  1. Symmetric 25.0 mm straight lead zones AND twin outer underside locating pockets
+     on BOTH ends of Ramp_01 (concave) and Ramp_03 (convex):
+       - Climbing:   Ramp_01 (0 -> +12 deg)  + Ramp_02 (+12 deg) + Ramp_03 (+12 -> 0 deg)
+       - Descending: Ramp_03 pitched -12 deg + Ramp_02 pitched -12 deg + Ramp_01 pitched -12 deg
+     Because pitching around X keeps Male -> Female polarity pointing the same way, the
+     EXACT SAME printed track plate serves both UP and DOWN!
+  2. Exact heights: DZ_END = 19.4019 mm (entry/crest), DZ_MID = 40.3473 mm (mid straight),
+     total DZ = 79.1510 mm (Ground Z_top=12.000 -> Bridge Z_top=91.151, Z_shelf=79.151).
+  3. Total horizontal run: 559.0 mm at 12.0 deg (21.26% grade, matches standard BRIO ramps).
+  4. Smooth R = 650.0 mm vertical transition curves: limits W1 3-axle mid-wheel sagitta
+     to 0.51 mm and keeps W2 pogo pin clearance at +1.01 mm!
+  5. Built-in 0.40 mm deep x 1.20 mm wide transverse anti-slip traction grooves spaced
+     every 5.0 mm across both wheel groove floors.
+  6. Universal sloped cradle pillars L1 (cradle Z=19.13 mm), L2 (cradle Z=59.48 mm)
+     and flat pillar L3 (Z_shelf=79.151 mm), all with symmetric twin outer tabs (rotate
+     180 deg around Z for descent).
+  7. Only 2 print plates total (print each 2x for a full Climb + Descent loop!) +
+     optional 45-deg helical curves (R = 241.69 mm, exact 12.00 deg slope).
 
 Run with:
     py -3 cad/Tracks/Elevated_Climb_System/generate_climb_system_cad.py
@@ -69,8 +70,6 @@ Z_TOP_GROUND = 12.000
 Z_SHELF_PILLAR = 79.151
 Z_TOP_PILLAR = 91.151               # 79.151 + 12.000
 DZ_TOTAL = Z_TOP_PILLAR - Z_TOP_GROUND  # 79.151 mm
-NUM_STEPS = 3
-DZ_STEP = DZ_TOTAL / NUM_STEPS      # 26.3837 mm per step
 
 # Compact 12.0 deg ramp slope (grade = 21.26%, matches BRIO / ramps.stl 11.64 deg)
 SLOPE_DEG = 12.00
@@ -79,9 +78,13 @@ TAN_SLOPE = math.tan(SLOPE_RAD)     # 0.21255656
 COS_S = math.cos(SLOPE_RAD)
 SIN_S = math.sin(SLOPE_RAD)
 
-# Smooth vertical transition curve radius (mm) — compact yet safe!
+# Smooth vertical transition curve radius (mm) — symmetric 25 mm leads on BOTH ends!
 R_VERT = 650.0
-LEAD_FLAT = 14.0                    # horizontal lead-in/out at ground & pillar.3mf
+LEAD_SYM = 25.0                     # > 19.0 mm pillar head half-len -> 100% flush seating!
+ARC_Y = R_VERT * SIN_S              # 135.1426 mm
+ARC_Z = R_VERT * (1.0 - COS_S)      # 14.2041 mm
+DZ_END = ARC_Z + LEAD_SYM * SIN_S   # 19.4019 mm (exact rise/drop of Ramp_01 & Ramp_03!)
+DZ_MID = DZ_TOTAL - 2.0 * DZ_END    # 40.3473 mm (exact rise/drop of Ramp_02 & helix!)
 
 # Anti-slip transverse grip serrations inside wheel grooves
 TRACTION_PITCH = 5.0
@@ -103,11 +106,11 @@ RIB_X_HALF = 12.50
 LOCO_HALF_W = 17.90
 LOCO_PEAK_Z = 74.36
 
-# Mid-ramp straight & helical curves
-MID_RUN_Y = DZ_STEP / TAN_SLOPE     # 124.122 mm
-MID_SLOPE_LEN = DZ_STEP / SIN_S     # 126.896 mm
-HELIX_R = 182.0
+# Mid-ramp straight & helical curves (exact 12.00 deg helix slope matching Ramp_02!)
+MID_RUN_Y = DZ_MID / TAN_SLOPE      # 189.8191 mm
+MID_SLOPE_LEN = DZ_MID / SIN_S      # 194.0598 mm
 HELIX_DEG = 45.0
+HELIX_R = MID_RUN_Y / math.radians(HELIX_DEG)  # 241.6852 mm -> exact 12.00 deg slope!
 
 # Detachable single-piece railing geometry for standard half (108 mm) & full (216 mm) spans
 RAIL_END_CLEAR = 19.4       # Clears Pillar_L3 head (ends at Y = 19.0) by 0.40 mm at both ends
@@ -534,187 +537,108 @@ def loft_section_along_helix(sec_xz, radius, deg_end, dz_total, turn_sign=+1, se
 # COMPACT 3-STEP CLIMB & BRIDGE TRACK BUILDERS
 # =============================================================================
 def climb_endpoints():
-    """Exact (y, z_top) coordinates of all 3 step seams Ground -> pillar.3mf."""
+    """Exact (y, z_top) coordinates of symmetric v2 Climb seams Ground -> elevated bridge."""
     y0 = 0.0
     z0 = Z_TOP_GROUND
-    arc_y = R_VERT * SIN_S
-    arc_z = R_VERT * (1.0 - COS_S)
-    str_z_entry = DZ_STEP - arc_z
-    str_y_entry = str_z_entry / TAN_SLOPE
-    entry_y_len = LEAD_FLAT + arc_y + str_y_entry
+    end_y_len = LEAD_SYM + ARC_Y + LEAD_SYM * COS_S
 
-    y1 = y0 + entry_y_len
-    z1 = z0 + DZ_STEP
+    y1 = y0 + end_y_len
+    z1 = z0 + DZ_END
     y2 = y1 + MID_RUN_Y
-    z2 = z1 + DZ_STEP
-    y3 = y2 + entry_y_len
+    z2 = Z_TOP_PILLAR - DZ_END
+    y3 = y2 + end_y_len
     z3 = Z_TOP_PILLAR  # exact 91.151 mm!
     return {
-        "arc_y": arc_y,
-        "arc_z": arc_z,
-        "str_y_entry": str_y_entry,
-        "entry_y_len": entry_y_len,
+        "arc_y": ARC_Y,
+        "arc_z": ARC_Z,
+        "end_y_len": end_y_len,
         "pts": [(y0, z0), (y1, z1), (y2, z2), (y3, z3)],
     }
 
 
-def build_ramp_01_entry(geo):
-    """Bottom entry ramp: Ground flat (0 deg) -> R=650mm concave arc -> straight 12.0 deg."""
+def build_ramp_01_concave_universal(geo):
+    """
+    Symmetric universal concave transition ramp in canonical frame (0,0,0 deg) -> (end_y, DZ_END,+12 deg).
+    - Climbing (0 deg pitch):   Ground (0 deg) -> R=650 concave -> +12.0 deg (rise +19.402 mm).
+    - Descending (-12 deg pitch): -12.0 deg -> R=650 concave -> Ground (0 deg) (drop -19.402 mm).
+    Symmetric 25.0 mm straight leads & twin outer underside pockets on BOTH ends keep
+    Male -> Female polarity unbroken in both orientations!
+    """
     sec = brio_section_xz()
+    end_y = geo["end_y_len"]
     frames = []
-    for y in np.linspace(0.0, LEAD_FLAT, 4):
-        frames.append((y, Z_TOP_GROUND, 0.0))
+    for y in np.linspace(0.0, LEAD_SYM, 5):
+        frames.append((y, 0.0, 0.0))
     for ang in np.linspace(0.0, SLOPE_RAD, 32)[1:]:
-        fy = LEAD_FLAT + R_VERT * math.sin(ang)
-        fz = Z_TOP_GROUND + R_VERT * (1.0 - math.cos(ang))
+        fy = LEAD_SYM + R_VERT * math.sin(ang)
+        fz = R_VERT * (1.0 - math.cos(ang))
         frames.append((fy, fz, ang))
-    y_arc_end = LEAD_FLAT + geo["arc_y"]
-    z_arc_end = Z_TOP_GROUND + geo["arc_z"]
-    y1, z1 = geo["pts"][1]
-    for t in np.linspace(0.0, 1.0, 10)[1:]:
-        frames.append((y_arc_end + t * (y1 - y_arc_end), z_arc_end + t * (z1 - z_arc_end), SLOPE_RAD))
+    y_arc_end = LEAD_SYM + ARC_Y
+    z_arc_end = ARC_Z
+    for t in np.linspace(0.0, 1.0, 6)[1:]:
+        frames.append((y_arc_end + t * (end_y - y_arc_end), z_arc_end + t * (DZ_END - z_arc_end), SLOPE_RAD))
 
     body = loft_section_along_frames(sec, frames)
     t_cuts = make_traction_groove_cuts_along_frames(frames, y_margin=18.0)
     if t_cuts is not None:
         body = body - t_cuts
-    body = body + xform_frame(make_male_peg_local(direction=-1), 0.0, Z_TOP_GROUND, 0.0)
-    body = body - xform_frame(make_female_socket_cut_local(direction=+1), y1, z1, SLOPE_RAD)
-    p_cut = make_female_pocket_cut_local(-LOC_OFFSET)
-    body = body - xform_frame(p_cut, y1, z1, SLOPE_RAD)
-    body = body - box(-50, 50, -30, 50, -20.0, 0.0)
-    return check_manifold(body, "Ramp_01_Entry")
+    body = body + xform_frame(make_male_peg_local(direction=-1), 0.0, 0.0, 0.0)
+    body = body - xform_frame(make_female_socket_cut_local(direction=+1), end_y, DZ_END, SLOPE_RAD)
+    # Twin outer underside locating pockets on BOTH ends for universal Up/Down seating!
+    body = body - xform_frame(make_female_pocket_cut_local(+LOC_OFFSET), 0.0, 0.0, 0.0)
+    body = body - xform_frame(make_female_pocket_cut_local(-LOC_OFFSET), end_y, DZ_END, SLOPE_RAD)
+    return check_manifold(body, "Ramp_01_Concave_Universal")
 
 
 def build_ramp_02_mid_straight():
-    """Single 12.0 deg straight mid-ramp (126.9 mm slope len, dZ = 26.384 mm), prints flat!"""
+    """Universal 12.0 deg straight mid-ramp (194.1 mm slope len, dZ = 40.347 mm), prints flat!"""
     m = make_straight_track_local(
         MID_SLOPE_LEN, male_at_0=True, female_at_len=True, pocket_0=True, pocket_len=True, traction=True
     )
     return check_manifold(m, "Ramp_02_Mid_Straight")
 
 
-def build_ramp_03_crest(geo):
+def build_ramp_03_convex_universal(geo):
     """
-    Top crest ramp: 12.0 deg straight (Z_top=64.77) -> R=650mm convex arc -> 14 mm horizontal
-    landing at Z_top=91.151 mm with twin outer underside locating pockets seating cohesively
-    into flat Pillar_L3's notch/cradle grappling system (zero integrated pillar track piece!).
+    Symmetric universal convex transition ramp in canonical frame (0,0,+12 deg) -> (end_y, DZ_END, 0 deg).
+    - Climbing (0 deg pitch):   +12.0 deg -> R=650 convex -> Bridge landing (0 deg) (rise +19.402 mm).
+    - Descending (-12 deg pitch): Bridge landing (0 deg) -> R=650 convex -> -12.0 deg (drop -19.402 mm).
+    Symmetric 25.0 mm straight leads (>19.0 mm pillar head half-len) give dead-flush seating
+    with zero shaving, and twin outer pockets on BOTH ends work in both orientations!
     """
     sec = brio_section_xz()
-    y2, z2 = geo["pts"][2]
-    y3, z3 = geo["pts"][3]
-    y_str_end = y2 + geo["str_y_entry"]
-    z_str_end = z2 + (DZ_STEP - geo["arc_z"])
+    end_y = geo["end_y_len"]
+    y_str_end = LEAD_SYM * COS_S
+    z_str_end = LEAD_SYM * SIN_S
 
     frames = []
-    for t in np.linspace(0.0, 1.0, 10):
-        frames.append((y2 + t * (y_str_end - y2), z2 + t * (z_str_end - z2), SLOPE_RAD))
-    cy = y3 - LEAD_FLAT
-    cz = z3 - R_VERT
+    for t in np.linspace(0.0, 1.0, 6):
+        frames.append((t * y_str_end, t * z_str_end, SLOPE_RAD))
+    cy = end_y - LEAD_SYM
+    cz = DZ_END - R_VERT
     for ang in np.linspace(SLOPE_RAD, 0.0, 32)[1:]:
         fy = cy - R_VERT * math.sin(ang)
         fz = cz + R_VERT * math.cos(ang)
         frames.append((fy, fz, ang))
-    for y in np.linspace(cy, y3, 5)[1:]:
-        frames.append((y, z3, 0.0))
+    for y in np.linspace(cy, end_y, 5)[1:]:
+        frames.append((y, DZ_END, 0.0))
 
     body = loft_section_along_frames(sec, frames)
     t_cuts = make_traction_groove_cuts_along_frames(frames, y_margin=18.0)
     if t_cuts is not None:
         body = body - t_cuts
-
-    # Standard female socket at top end (engages Elevated_Span_144 male peg across Pillar_L3)
-    body = body - xform_frame(make_female_socket_cut_local(direction=+1), y3, z3, 0.0)
-    # Twin outer underside locating pockets engaging flat Pillar_L3's symmetric grappling tabs
-    body = body - xform_frame(make_female_pocket_cut_local(-LOC_OFFSET), y3, z3, 0.0)
-    # Shave negligible ~0.019 mm convex arc dip over flat cradle seating zone so seating is 100% flush
-    body = body - box(-30.0, 30.0, y3 - 19.5, y3 + 1.0, Z_SHELF_PILLAR - 5.0, Z_SHELF_PILLAR + 0.01)
-
-    body = body + xform_frame(make_male_peg_local(direction=-1), y2, z2, SLOPE_RAD)
-    p_cut = make_female_pocket_cut_local(LOC_OFFSET)
-    body = body - xform_frame(p_cut, y2, z2, SLOPE_RAD)
-    return check_manifold(body, "Ramp_03_Crest")
-
-
-def build_descent_01_crest(geo):
-    """
-    Top crest going DOWN: flat 0 deg at Z_top=91.151 mm -> R=650 mm convex arc ->
-    -12.0 deg straight down to Z_top=64.767 mm. Reversed BRIO connectors relative
-    to Ramp_03_Crest (Male peg at high flat end, Female socket at low sloped end).
-    """
-    sec = brio_section_xz()
-    y1 = geo["entry_y_len"]
-    z1 = Z_TOP_PILLAR - DZ_STEP
-    frames = []
-    for y in np.linspace(0.0, LEAD_FLAT, 4):
-        frames.append((y, Z_TOP_PILLAR, 0.0))
-    for ang in np.linspace(0.0, SLOPE_RAD, 32)[1:]:
-        fy = LEAD_FLAT + R_VERT * math.sin(ang)
-        fz = Z_TOP_PILLAR - R_VERT * (1.0 - math.cos(ang))
-        frames.append((fy, fz, -ang))
-    y_arc_end = LEAD_FLAT + geo["arc_y"]
-    z_arc_end = Z_TOP_PILLAR - geo["arc_z"]
-    for t in np.linspace(0.0, 1.0, 10)[1:]:
-        frames.append((y_arc_end + t * (y1 - y_arc_end), z_arc_end + t * (z1 - z_arc_end), -SLOPE_RAD))
-
-    body = loft_section_along_frames(sec, frames)
-    t_cuts = make_traction_groove_cuts_along_frames(frames, y_margin=18.0)
-    if t_cuts is not None:
-        body = body - t_cuts
-
-    # High flat end: Male peg, twin outer underside pockets for Pillar_L3, flush shave
-    body = body + xform_frame(make_male_peg_local(direction=-1), 0.0, Z_TOP_PILLAR, 0.0)
-    body = body - xform_frame(make_female_pocket_cut_local(LOC_OFFSET), 0.0, Z_TOP_PILLAR, 0.0)
-    body = body - box(-30.0, 30.0, -1.0, 19.5, Z_SHELF_PILLAR - 5.0, Z_SHELF_PILLAR + 0.01)
-
-    # Low sloped end: Female socket & twin outer pockets for rotated Pillar_L2
-    body = body - xform_frame(make_female_socket_cut_local(direction=+1), y1, z1, -SLOPE_RAD)
-    body = body - xform_frame(make_female_pocket_cut_local(-LOC_OFFSET), y1, z1, -SLOPE_RAD)
-    return check_manifold(body, "Descent_01_Crest")
-
-
-def build_descent_03_exit(geo):
-    """
-    Bottom exit going DOWN: -12.0 deg straight from Z_top=38.384 mm -> R=650 mm
-    concave arc -> ground flat 0 deg at Z_top=12.000 mm. Reversed BRIO connectors
-    relative to Ramp_01_Entry (Male peg at high sloped end, Female socket at ground end).
-    """
-    sec = brio_section_xz()
-    y_end = geo["entry_y_len"]
-    y_str_end = geo["str_y_entry"]
-    z_str_end = Z_TOP_GROUND + geo["arc_z"]
-    cy = y_end - LEAD_FLAT
-    cz = Z_TOP_GROUND + R_VERT
-
-    frames = []
-    for t in np.linspace(0.0, 1.0, 10):
-        frames.append((t * y_str_end, (Z_TOP_GROUND + DZ_STEP) + t * (z_str_end - (Z_TOP_GROUND + DZ_STEP)), -SLOPE_RAD))
-    for ang in np.linspace(SLOPE_RAD, 0.0, 32)[1:]:
-        fy = cy - R_VERT * math.sin(ang)
-        fz = cz - R_VERT * math.cos(ang)
-        frames.append((fy, fz, -ang))
-    for y in np.linspace(cy, y_end, 5)[1:]:
-        frames.append((y, Z_TOP_GROUND, 0.0))
-
-    body = loft_section_along_frames(sec, frames)
-    t_cuts = make_traction_groove_cuts_along_frames(frames, y_margin=18.0)
-    if t_cuts is not None:
-        body = body - t_cuts
-
-    # High sloped end: Male peg & twin outer pockets for rotated Pillar_L1
-    body = body + xform_frame(make_male_peg_local(direction=-1), 0.0, Z_TOP_GROUND + DZ_STEP, -SLOPE_RAD)
-    body = body - xform_frame(make_female_pocket_cut_local(LOC_OFFSET), 0.0, Z_TOP_GROUND + DZ_STEP, -SLOPE_RAD)
-
-    # Low ground end: Female socket & bottom trim flat on Z = 0
-    body = body - xform_frame(make_female_socket_cut_local(direction=+1), y_end, Z_TOP_GROUND, 0.0)
-    body = body - box(-50.0, 50.0, y_end - 50.0, y_end + 30.0, -20.0, 0.0)
-    return check_manifold(body, "Descent_03_Exit")
+    body = body + xform_frame(make_male_peg_local(direction=-1), 0.0, 0.0, SLOPE_RAD)
+    body = body - xform_frame(make_female_socket_cut_local(direction=+1), end_y, DZ_END, 0.0)
+    # Twin outer underside locating pockets on BOTH ends for universal Up/Down seating!
+    body = body - xform_frame(make_female_pocket_cut_local(+LOC_OFFSET), 0.0, 0.0, SLOPE_RAD)
+    body = body - xform_frame(make_female_pocket_cut_local(-LOC_OFFSET), end_y, DZ_END, 0.0)
+    return check_manifold(body, "Ramp_03_Convex_Universal")
 
 
 def build_ramp_curve(turn_sign, descending=False):
-    """Helical R=182mm 45-deg BRIO curve climbing or descending exact dZ = 26.384 mm (10.46 deg)."""
+    """Helical R=241.69mm 45-deg BRIO curve climbing or descending exact dZ = 40.347 mm (12.00 deg)."""
     sec = brio_section_xz()
-    dz = -DZ_STEP if descending else DZ_STEP
+    dz = -DZ_MID if descending else DZ_MID
     body, end_pos, end_yaw_deg, end_pitch_deg = loft_section_along_helix(
         sec, HELIX_R, HELIX_DEG, dz, turn_sign=turn_sign, segs=64
     )
@@ -955,22 +879,22 @@ def build_sloped_cradle_pillar(level_idx, z_top_at_center):
     head_top_z = cradle_z_center + 16.0
 
     if cradle_z_center < 32.0:
-        # Compact L1: soft rounded plinth (38x38) -> subtle waist (30x30) -> integral flare (46x38)
-        base_h = 7.0
+        # Compact L1 (cradle Z ~ 19.13 mm): strictly monotonic Z stations, <40 deg support-free flare
+        base_h = 5.0
         stations = [
-            (0.0,          38.0, 38.0, 2.0),
-            (base_h - 1.0, 38.0, 38.0, 2.0),
-            (base_h,       36.0, 36.0, 2.0),
-            (base_h + 1.8, 32.0, 31.0, 2.0),
-            (base_h + 3.8, 30.0, 29.0, 2.0),
-            (base_h + 6.5, 32.5, 30.5, 2.0),
-            (cradle_z_center - 5.5, 38.0, 33.8, 2.0),
-            (cradle_z_center - 1.5, 44.0, 36.8, 2.0),
+            (0.0,                   38.0, 38.0, 2.0),
+            (base_h - 1.0,          38.0, 38.0, 2.0),
+            (base_h,                36.0, 36.0, 2.0),
+            (7.2,                   33.0, 32.0, 2.0),
+            (9.5,                   32.5, 31.5, 2.0),
+            (12.5,                  36.0, 33.0, 2.0),
+            (cradle_z_center - 3.5, 41.0, 35.5, 2.0),
+            (cradle_z_center - 1.2, 44.5, 37.2, 2.0),
             (cradle_z_center + 0.5, head_w, head_y, 2.0),
             (head_top_z,            head_w, head_y, 2.0),
         ]
     else:
-        # Tall L2: exact pillar.3mf silhouette (38 -> smooth cove -> 23 -> flare <40 deg -> 46x38!)
+        # Tall L2 (cradle Z ~ 59.48 mm): exact pillar.3mf silhouette (38 -> smooth cove -> 23 -> flare <40 deg -> 46x38!)
         base_h = 10.0
         cap_bot = cradle_z_center - 16.0
         flare_top = cradle_z_center - 1.5
@@ -990,6 +914,11 @@ def build_sloped_cradle_pillar(level_idx, z_top_at_center):
             wy = 23.0 + (head_y - 23.0) * (u ** 0.95)
             stations.append((cap_bot + u * (flare_top - cap_bot), wx, wy, 2.0))
         stations.append((head_top_z, head_w, head_y, 2.0))
+
+    for i in range(len(stations) - 1):
+        assert stations[i + 1][0] > stations[i][0] + 0.01, (
+            f"Pillar_L{level_idx} stations not strictly increasing at {i}: {stations[i]} -> {stations[i + 1]}"
+        )
 
     body = loft_rounded_column(stations)
 
@@ -1115,25 +1044,24 @@ def build_flat_extension_pillar_L3():
 def main():
     for old_f in STL_DIR.glob("*.stl"):
         old_f.unlink()
+    (SCRIPT_DIR / "descent_tracks_print_plate.3mf").unlink(missing_ok=True)
 
     geo = climb_endpoints()
     pts = geo["pts"]
-    helix_pitch = math.degrees(math.atan2(DZ_STEP, HELIX_R * math.radians(HELIX_DEG)))
-    print(f"=== COMPACT 12.0 deg Elevated Climb System (3 steps, dZ={DZ_STEP:.3f} mm/step) ===")
-    print(f"  Exact slope: {SLOPE_DEG:.2f} deg (grade = {TAN_SLOPE*100:.2f}%) | Helix curve slope: {helix_pitch:.2f} deg")
+    helix_pitch = math.degrees(math.atan2(DZ_MID, HELIX_R * math.radians(HELIX_DEG)))
+    print(f"=== SYMMETRIC UNIVERSAL v2 Elevated Climb System (12.0 deg, pitch -12 deg for Descent!) ===")
+    print(f"  Exact slope: {SLOPE_DEG:.2f} deg (grade = {TAN_SLOPE*100:.2f}%) | Helix curve slope: {helix_pitch:.2f} deg (R={HELIX_R:.2f} mm)")
+    print(f"  LEAD_SYM = {LEAD_SYM:.1f} mm | DZ_END = {DZ_END:.4f} mm | DZ_MID = {DZ_MID:.4f} mm | DZ_TOTAL = {DZ_TOTAL:.4f} mm")
     print(f"  R_vert = {R_VERT:.1f} mm  (W1 3-axle sagitta = {330.0/R_VERT:.2f} mm, W2 pogo margin = +{1.53-334.9/R_VERT:.2f} mm)")
-    print(f"  Entry / Crest horiz run: {geo['entry_y_len']:.2f} mm | Mid straight horiz run: {MID_RUN_Y:.2f} mm (slope {MID_SLOPE_LEN:.2f} mm)")
-    print(f"  Total climb run Ground -> pillar.3mf abutment: {pts[-1][0]:.2f} mm (saved {881.58 - pts[-1][0]:.1f} mm / 39%!)")
+    print(f"  Entry / Crest horiz run: {geo['end_y_len']:.2f} mm | Mid straight horiz run: {MID_RUN_Y:.2f} mm (slope {MID_SLOPE_LEN:.2f} mm)")
+    print(f"  Total climb run Ground -> bridge abutment: {pts[-1][0]:.2f} mm")
+    print(f"  Pillar_L1 z_top={pts[1][1]:.4f} (cradle {pts[1][1]-TRACK_H/COS_S:.4f}) | Pillar_L2 z_top={pts[2][1]:.4f} (cradle {pts[2][1]-TRACK_H/COS_S:.4f})")
 
-    ramp_01_asm = build_ramp_01_entry(geo)
+    ramp_01_local = build_ramp_01_concave_universal(geo)
     ramp_02_flat = build_ramp_02_mid_straight()
-    ramp_03_asm = build_ramp_03_crest(geo)
+    ramp_03_local = build_ramp_03_convex_universal(geo)
     ramp_04_r = build_ramp_curve(+1)
     ramp_05_l = build_ramp_curve(-1)
-
-    descent_01_local = build_descent_01_crest(geo)
-    descent_02_flat = ramp_02_flat  # Geometrically identical universal straight mid-ramp!
-    descent_03_local = build_descent_03_exit(geo)
     descent_04_r = build_ramp_curve(+1, descending=True)
     descent_05_l = build_ramp_curve(-1, descending=True)
 
@@ -1155,43 +1083,37 @@ def main():
     pillar_l3 = build_flat_extension_pillar_L3()
 
     stl_exports = [
-        ("Ramp_01_Entry_Bottom_0_to_12deg.stl",     lay_flat_on_z0(ramp_01_asm)),
-        ("Ramp_02_Mid_Straight_12deg.stl",          lay_flat_on_z0(ramp_02_flat)),
-        ("Ramp_03_Crest_Top_12_to_0deg.stl",        lay_flat_on_z0(ramp_03_asm)),
-        ("Ramp_04_Mid_Curve_R182_45deg_R.stl",      lay_flat_on_z0(ramp_04_r)),
-        ("Ramp_05_Mid_Curve_R182_45deg_L.stl",      lay_flat_on_z0(ramp_05_l)),
-        ("Descent_01_Crest_Top_0_to_12deg.stl",     lay_flat_on_z0(descent_01_local)),
-        ("Descent_03_Exit_Bottom_12_to_0deg.stl",   lay_flat_on_z0(descent_03_local)),
-        ("Descent_04_Mid_Curve_R182_45deg_R.stl",   lay_flat_on_z0(descent_04_r)),
-        ("Descent_05_Mid_Curve_R182_45deg_L.stl",   lay_flat_on_z0(descent_05_l)),
-        ("Pillar_L1_26p4mm_Slope12deg.stl",         lay_flat_on_z0(pillar_l1)),
-        ("Pillar_L2_52p8mm_Slope12deg.stl",         lay_flat_on_z0(pillar_l2)),
-        ("Pillar_L3_79p2mm_Flat_Extension.stl",     lay_flat_on_z0(pillar_l3)),
-        ("Elevated_Span_Straight_108mm.stl",        lay_flat_on_z0(span_108_flat)),
-        ("Elevated_Span_108mm_Railing.stl",         lay_flat_on_z0(span_108_railing)),
-        ("Elevated_Span_Straight_216mm.stl",        lay_flat_on_z0(span_216_flat)),
-        ("Elevated_Span_216mm_Railing.stl",         lay_flat_on_z0(span_216_railing)),
+        ("Ramp_01_Concave_Universal_0_to_12deg.stl", lay_flat_on_z0(ramp_01_local)),
+        ("Ramp_02_Mid_Straight_12deg.stl",           lay_flat_on_z0(ramp_02_flat)),
+        ("Ramp_03_Convex_Universal_12_to_0deg.stl",  lay_flat_on_z0(ramp_03_local)),
+        ("Ramp_04_Mid_Curve_R242_45deg_R.stl",       lay_flat_on_z0(ramp_04_r)),
+        ("Ramp_05_Mid_Curve_R242_45deg_L.stl",       lay_flat_on_z0(ramp_05_l)),
+        ("Descent_04_Mid_Curve_R242_45deg_R.stl",    lay_flat_on_z0(descent_04_r)),
+        ("Descent_05_Mid_Curve_R242_45deg_L.stl",    lay_flat_on_z0(descent_05_l)),
+        ("Pillar_L1_19p1mm_Slope12deg.stl",          lay_flat_on_z0(pillar_l1)),
+        ("Pillar_L2_59p5mm_Slope12deg.stl",          lay_flat_on_z0(pillar_l2)),
+        ("Pillar_L3_79p2mm_Flat_Extension.stl",      lay_flat_on_z0(pillar_l3)),
+        ("Elevated_Span_Straight_108mm.stl",         lay_flat_on_z0(span_108_flat)),
+        ("Elevated_Span_108mm_Railing.stl",          lay_flat_on_z0(span_108_railing)),
+        ("Elevated_Span_Straight_216mm.stl",         lay_flat_on_z0(span_216_flat)),
+        ("Elevated_Span_216mm_Railing.stl",          lay_flat_on_z0(span_216_railing)),
     ]
     for fname, man in stl_exports:
         write_stl(STL_DIR / fname, man)
         bb = man.bounding_box()
         shells = len(man.decompose())
         assert shells == 1, f"{fname}: expected 1 watertight shell, got {shells}"
-        print(f"  [STL] {fname:40s} shells={shells} size=({bb[3]-bb[0]:6.1f}, {bb[4]-bb[1]:6.1f}, {bb[5]-bb[2]:5.1f})  vol={man.volume():8.0f} mm3")
+        print(f"  [STL] {fname:42s} shells={shells} size=({bb[3]-bb[0]:6.1f}, {bb[4]-bb[1]:6.1f}, {bb[5]-bb[2]:5.1f})  vol={man.volume():8.0f} mm3")
 
-    # Sanity height assertions on Descent entry/exit parts
-    d1_bb = descent_01_local.bounding_box()
-    d3_bb = descent_03_local.bounding_box()
-    assert abs(d1_bb[5] - Z_TOP_PILLAR) < 0.01, f"Descent_01 Z_max={d1_bb[5]:.4f} != {Z_TOP_PILLAR}"
-    assert abs(d3_bb[2] - 0.0) < 0.01, f"Descent_03 Z_min={d3_bb[2]:.4f} != 0.0"
-
-    # Full Assembly & Collision Assertions (Climb -> 216mm Span -> 108mm Span -> Descent!)
+    # Full Assembly & Collision Assertions (Climb -> 216mm -> 108mm -> SAME 3 RAMPS PITCHED -12 DEG!)
     y3 = pts[3][0]
     y_mid = y3 + spec_216["length"]
     y_d0 = y_mid + spec_108["length"]
 
     ground_approach = make_straight_track_local(144.0, male_at_0=True, female_at_len=True).translate([0.0, -144.0, Z_TOP_GROUND])
+    ramp_01_asm = ramp_01_local.translate([0.0, 0.0, Z_TOP_GROUND])
     mid_asm = xform_frame(ramp_02_flat, pts[1][0], pts[1][1], SLOPE_RAD)
+    ramp_03_asm = ramp_03_local.translate([0.0, pts[2][0], pts[2][1]])
     p1_asm = pillar_l1.translate([0.0, pts[1][0], 0.0])
     p2_asm = pillar_l2.translate([0.0, pts[2][0], 0.0])
 
@@ -1204,16 +1126,21 @@ def main():
     rail_108_asm = span_108_railing.translate([0.0, y_mid, Z_SHELF_PILLAR])
     p3_ext_asm = pillar_l3.translate([0.0, y_d0, 0.0])
 
-    # Descent chain continuing in +Y from Elevated_Span_108mm
-    y_d1 = y_d0 + geo["entry_y_len"]
+    # Descent chain using the LITERAL SAME universal ramp_03, ramp_02, ramp_01 meshes pitched -12.0 deg!
+    y_d1 = y_d0 + geo["end_y_len"]
     y_d2 = y_d1 + MID_RUN_Y
-    y_d3 = y_d2 + geo["entry_y_len"]
-    descent_01_asm = descent_01_local.translate([0.0, y_d0, 0.0])
+    y_d3 = y_d2 + geo["end_y_len"]
+    descent_01_asm = ramp_03_local.rotate([-SLOPE_DEG, 0.0, 0.0]).translate([0.0, y_d0, Z_TOP_PILLAR])
     p2_desc_asm = pillar_l2.rotate([0.0, 0.0, 180.0]).translate([0.0, y_d1, 0.0])
-    descent_02_asm = xform_frame(descent_02_flat, y_d1, pts[2][1], -SLOPE_RAD)
+    descent_02_asm = xform_frame(ramp_02_flat, y_d1, pts[2][1], -SLOPE_RAD)
     p1_desc_asm = pillar_l1.rotate([0.0, 0.0, 180.0]).translate([0.0, y_d2, 0.0])
-    descent_03_asm = descent_03_local.translate([0.0, y_d2, 0.0])
+    descent_03_asm = ramp_01_local.rotate([-SLOPE_DEG, 0.0, 0.0]).translate([0.0, y_d2, Z_TOP_GROUND + DZ_END])
     ground_exit = make_straight_track_local(144.0, male_at_0=True, female_at_len=True).translate([0.0, y_d3, Z_TOP_GROUND])
+
+    r1_bb = ramp_01_asm.bounding_box()
+    r3_bb = ramp_03_asm.bounding_box()
+    d1_bb = descent_01_asm.bounding_box()
+    d3_bb = descent_03_asm.bounding_box()
 
     y_cross_1 = y3 + spec_216["length"] / 2.0
     y_cross_2 = y_mid + spec_108["length"] / 2.0
@@ -1289,16 +1216,21 @@ def main():
     print(f"  Loco_Gauge_1    ^ P3_Top / P3_Mid   : {inter_g1_p3top:.3f} / {inter_g1_p3mid:.3f} mm^3 (target < 0.01)")
     print(f"  Loco_Gauge_2    ^ S108 / R108       : {inter_g2_s108:.3f} / {inter_g2_r108:.3f} mm^3 (target < 0.01)")
     print(f"  Loco_Gauge_2    ^ P3_Mid / P3_Ext   : {inter_g2_p3mid:.3f} / {inter_g2_p3ext:.3f} mm^3 (target < 0.01)")
-    print(f"  Span_108mm      ^ Descent_01        : {inter_s108_d1:.3f} mm^3 (target < 0.05)")
-    print(f"  Descent_01      ^ P3_Ext / R108     : {inter_d1_p3ext:.3f} / {inter_d1_r108:.3f} mm^3 (target < 0.05 / 0.01)")
-    print(f"  Pillar_L2_Desc  ^ D1 / D2           : {inter_p2d_d1:.3f} / {inter_p2d_d2:.3f} mm^3 (target < 0.05)")
-    print(f"  Descent_01      ^ D2 / D2 ^ D3      : {inter_d1_d2:.3f} / {inter_d2_d3:.3f} mm^3 (target < 0.05)")
-    print(f"  Pillar_L1_Desc  ^ D2 / D3           : {inter_p1d_d2:.3f} / {inter_p1d_d3:.3f} mm^3 (target < 0.05)")
-    print(f"  Descent_03      ^ Ground_Exit       : {inter_d3_gexit:.3f} mm^3 (target < 0.05)")
-    print(f"  Descent_01 Z_max / Descent_03 Z_min : {d1_bb[5]:.3f} / {d3_bb[2]:.3f} mm (targets 91.151 / 0.000)")
+    print(f"  Span_108mm      ^ Desc_R3 (pitched) : {inter_s108_d1:.3f} mm^3 (target < 0.05)")
+    print(f"  Desc_R3         ^ P3_Ext / R108     : {inter_d1_p3ext:.3f} / {inter_d1_r108:.3f} mm^3 (target < 0.05 / 0.01)")
+    print(f"  Pillar_L2_Desc  ^ Desc_R3 / Desc_R2 : {inter_p2d_d1:.3f} / {inter_p2d_d2:.3f} mm^3 (target < 0.05)")
+    print(f"  Desc_R3         ^ Desc_R2 / R2^R1   : {inter_d1_d2:.3f} / {inter_d2_d3:.3f} mm^3 (target < 0.05)")
+    print(f"  Pillar_L1_Desc  ^ Desc_R2 / Desc_R1 : {inter_p1d_d2:.3f} / {inter_p1d_d3:.3f} mm^3 (target < 0.05)")
+    print(f"  Desc_R1         ^ Ground_Exit       : {inter_d3_gexit:.3f} mm^3 (target < 0.05)")
+    print(f"  Climb R1 Z_min / R3 Z_max           : {r1_bb[2]:.3f} / {r3_bb[5]:.3f} mm (targets 0.000 / 91.151)")
+    print(f"  Desc  R3 Z_max / R1 Z_min           : {d1_bb[5]:.3f} / {d3_bb[2]:.3f} mm (targets 91.151 / 0.000)")
     print(f"  Vertical headroom under Span 216/108: {span_216_asm.bounding_box()[2]:.3f} / {span_108_asm.bounding_box()[2]:.3f} - {LOCO_PEAK_Z:.2f} = +{span_216_asm.bounding_box()[2] - LOCO_PEAK_Z:.2f} mm PASS!")
     print(f"  Vertical headroom under Rail 216/108: {rail_216_asm.bounding_box()[2]:.3f} / {rail_108_asm.bounding_box()[2]:.3f} - {LOCO_PEAK_Z:.2f} = +{rail_216_asm.bounding_box()[2] - LOCO_PEAK_Z:.2f} mm PASS!")
 
+    assert abs(r1_bb[2] - 0.0) < 0.01, f"Ramp_01 Z_min={r1_bb[2]:.4f} != 0.0"
+    assert abs(r3_bb[5] - Z_TOP_PILLAR) < 0.01, f"Ramp_03 Z_max={r3_bb[5]:.4f} != {Z_TOP_PILLAR}"
+    assert abs(d1_bb[5] - Z_TOP_PILLAR) < 0.01, f"Descent R3 Z_max={d1_bb[5]:.4f} != {Z_TOP_PILLAR}"
+    assert abs(d3_bb[2] - 0.0) < 0.01, f"Descent R1 Z_min={d3_bb[2]:.4f} != 0.0"
     assert max(inter_gapp_r1, inter_r1_mid, inter_mid_r3, inter_r3_s216, inter_s216_s108) < 0.05, "Climb track-to-track collision!"
     assert inter_crest_p3top < 0.05, f"Ramp_03_Crest collides with Pillar_L3_Top: {inter_crest_p3top}"
     assert max(inter_p1_r1, inter_p1_mid, inter_p2_mid, inter_p2_r3) < 1.0, "Ramp collides with integral pillar head!"
@@ -1307,37 +1239,37 @@ def main():
     assert max(inter_r216_p3top, inter_r216_p3mid, inter_r108_p3mid, inter_r108_p3ext) < 0.01, "Railing collides with Pillar_L3!"
     assert max(inter_g1_s216, inter_g1_r216, inter_g1_p3top, inter_g1_p3mid) < 0.01, "Loco_Gauge_1 collides with 216mm bridge!"
     assert max(inter_g2_s108, inter_g2_r108, inter_g2_p3mid, inter_g2_p3ext) < 0.01, "Loco_Gauge_2 collides with 108mm bridge!"
-    assert inter_s108_d1 < 0.05, f"Span_108mm collides with Descent_01: {inter_s108_d1}"
-    assert inter_d1_p3ext < 0.05, f"Descent_01 collides with Pillar_L3_Ext: {inter_d1_p3ext}"
-    assert inter_d1_r108 < 0.01, f"Descent_01 collides with Railing_108mm: {inter_d1_r108}"
+    assert inter_s108_d1 < 0.05, f"Span_108mm collides with pitched Ramp_03: {inter_s108_d1}"
+    assert inter_d1_p3ext < 0.05, f"Pitched Ramp_03 collides with Pillar_L3_Ext: {inter_d1_p3ext}"
+    assert inter_d1_r108 < 0.01, f"Pitched Ramp_03 collides with Railing_108mm: {inter_d1_r108}"
     assert max(inter_p2d_d1, inter_p2d_d2) < 0.05, f"Pillar_L2_Desc collision: {inter_p2d_d1}, {inter_p2d_d2}"
     assert max(inter_d1_d2, inter_d2_d3) < 0.05, f"Descent track-to-track collision: {inter_d1_d2}, {inter_d2_d3}"
     assert max(inter_p1d_d2, inter_p1d_d3) < 0.05, f"Pillar_L1_Desc collision: {inter_p1d_d2}, {inter_p1d_d3}"
-    assert inter_d3_gexit < 0.05, f"Descent_03 collides with Ground_Exit: {inter_d3_gexit}"
+    assert inter_d3_gexit < 0.05, f"Pitched Ramp_01 collides with Ground_Exit: {inter_d3_gexit}"
 
     asm_items = [
-        ("Ground_Approach_144mm", *man_to_vt(ground_approach), "wood"),
-        ("Ramp_01_Entry_12deg",   *man_to_vt(ramp_01_asm),     "ramp"),
-        ("Ramp_02_Mid_12deg",     *man_to_vt(mid_asm),         "ramp"),
-        ("Ramp_03_Crest_12deg",   *man_to_vt(ramp_03_asm),     "ramp"),
-        ("Pillar_L1_26p4mm",      *man_to_vt(p1_asm),          "pillar"),
-        ("Pillar_L2_52p8mm",      *man_to_vt(p2_asm),          "pillar"),
-        ("Pillar_L3_Top",         *man_to_vt(p3_top_asm),      "pillar5"),
-        ("Elevated_Span_216mm",   *man_to_vt(span_216_asm),    "bridge"),
-        ("Elevated_Rail_216mm",   *man_to_vt(rail_216_asm),    "railing"),
-        ("Pillar_L3_Mid",         *man_to_vt(p3_mid_asm),      "pillar5"),
-        ("Elevated_Span_108mm",   *man_to_vt(span_108_asm),    "bridge"),
-        ("Elevated_Rail_108mm",   *man_to_vt(rail_108_asm),    "railing"),
-        ("Pillar_L3_Flat_Ext",    *man_to_vt(p3_ext_asm),      "pillar5"),
-        ("Descent_01_Crest_12deg", *man_to_vt(descent_01_asm), "descent"),
-        ("Pillar_L2_Desc_52p8mm", *man_to_vt(p2_desc_asm),     "pillar"),
-        ("Descent_02_Mid_12deg",  *man_to_vt(descent_02_asm),  "descent"),
-        ("Pillar_L1_Desc_26p4mm", *man_to_vt(p1_desc_asm),     "pillar"),
-        ("Descent_03_Exit_12deg", *man_to_vt(descent_03_asm),  "descent"),
-        ("Ground_Exit_144mm",     *man_to_vt(ground_exit),     "wood"),
-        ("Lower_Crossing_Track",  *man_to_vt(lower_track_1),   "wood"),
-        ("Loco_Gauge_Under_216",  *man_to_vt(loco_gauge_1),    "gauge"),
-        ("Loco_Gauge_Under_108",  *man_to_vt(loco_gauge_2),    "gauge"),
+        ("Ground_Approach_144mm",   *man_to_vt(ground_approach), "wood"),
+        ("Ramp_01_Concave_Up",      *man_to_vt(ramp_01_asm),     "ramp"),
+        ("Ramp_02_Mid_Up",          *man_to_vt(mid_asm),         "ramp"),
+        ("Ramp_03_Convex_Up",       *man_to_vt(ramp_03_asm),     "ramp"),
+        ("Pillar_L1_19p1mm",        *man_to_vt(p1_asm),          "pillar"),
+        ("Pillar_L2_59p5mm",        *man_to_vt(p2_asm),          "pillar"),
+        ("Pillar_L3_Top",           *man_to_vt(p3_top_asm),      "pillar5"),
+        ("Elevated_Span_216mm",     *man_to_vt(span_216_asm),    "bridge"),
+        ("Elevated_Rail_216mm",     *man_to_vt(rail_216_asm),    "railing"),
+        ("Pillar_L3_Mid",           *man_to_vt(p3_mid_asm),      "pillar5"),
+        ("Elevated_Span_108mm",     *man_to_vt(span_108_asm),    "bridge"),
+        ("Elevated_Rail_108mm",     *man_to_vt(rail_108_asm),    "railing"),
+        ("Pillar_L3_Flat_Ext",      *man_to_vt(p3_ext_asm),      "pillar5"),
+        ("Ramp_03_Convex_Down",     *man_to_vt(descent_01_asm),  "descent"),
+        ("Pillar_L2_Desc_59p5mm",   *man_to_vt(p2_desc_asm),     "pillar"),
+        ("Ramp_02_Mid_Down",        *man_to_vt(descent_02_asm),  "descent"),
+        ("Pillar_L1_Desc_19p1mm",   *man_to_vt(p1_desc_asm),     "pillar"),
+        ("Ramp_01_Concave_Down",    *man_to_vt(descent_03_asm),  "descent"),
+        ("Ground_Exit_144mm",       *man_to_vt(ground_exit),     "wood"),
+        ("Lower_Crossing_Track",    *man_to_vt(lower_track_1),   "wood"),
+        ("Loco_Gauge_Under_216",    *man_to_vt(loco_gauge_1),    "gauge"),
+        ("Loco_Gauge_Under_108",    *man_to_vt(loco_gauge_2),    "gauge"),
     ]
     write_3mf(SCRIPT_DIR / "climb_system_full_assembly.3mf", asm_items)
     print(f"\nExported: {SCRIPT_DIR / 'climb_system_full_assembly.3mf'}")
@@ -1364,8 +1296,8 @@ def main():
     check_plate("Pillar/railing plate", [p_l1_pl, p_l2_pl, p_l3_pl, r108_pl, r216_pl])
 
     pillar_plate = [
-        ("Pillar_L1_26p4mm",      *man_to_vt(p_l1_pl), "pillar"),
-        ("Pillar_L2_52p8mm",      *man_to_vt(p_l2_pl), "pillar"),
+        ("Pillar_L1_19p1mm",      *man_to_vt(p_l1_pl), "pillar"),
+        ("Pillar_L2_59p5mm",      *man_to_vt(p_l2_pl), "pillar"),
         ("Pillar_L3_Flat",        *man_to_vt(p_l3_pl), "pillar5"),
         ("Elevated_Rail_108mm",   *man_to_vt(r108_pl), "railing"),
         ("Elevated_Rail_216mm",   *man_to_vt(r216_pl), "railing"),
@@ -1373,35 +1305,22 @@ def main():
     write_3mf(SCRIPT_DIR / "climb_pillars_print_plate.3mf", pillar_plate)
     print(f"Exported: {SCRIPT_DIR / 'climb_pillars_print_plate.3mf'}")
 
-    r1_pl = lay_flat_on_z0(ramp_01_asm,   -96.0, 0.0)
+    r1_pl = lay_flat_on_z0(ramp_01_local, -96.0, 0.0)
     r2_pl = lay_flat_on_z0(ramp_02_flat,  -48.0, 0.0)
-    r3_pl = lay_flat_on_z0(ramp_03_asm,     0.0, 0.0)
+    r3_pl = lay_flat_on_z0(ramp_03_local,   0.0, 0.0)
     s108_pl = lay_flat_on_z0(span_108_flat, 48.0, 0.0)
     s216_pl = lay_flat_on_z0(span_216_flat, 96.0, 0.0)
-    check_plate("Climb tracks plate", [r1_pl, r2_pl, r3_pl, s108_pl, s216_pl])
+    check_plate("Universal tracks plate", [r1_pl, r2_pl, r3_pl, s108_pl, s216_pl])
 
     tracks_plate = [
-        ("Ramp_01_Entry_12deg", *man_to_vt(r1_pl),   "ramp"),
-        ("Ramp_02_Mid_12deg",   *man_to_vt(r2_pl),   "ramp"),
-        ("Ramp_03_Crest_12deg", *man_to_vt(r3_pl),   "ramp"),
-        ("Elevated_Span_108mm", *man_to_vt(s108_pl), "bridge"),
-        ("Elevated_Span_216mm", *man_to_vt(s216_pl), "bridge"),
+        ("Ramp_01_Concave_12deg", *man_to_vt(r1_pl),   "ramp"),
+        ("Ramp_02_Mid_12deg",     *man_to_vt(r2_pl),   "ramp"),
+        ("Ramp_03_Convex_12deg",  *man_to_vt(r3_pl),   "ramp"),
+        ("Elevated_Span_108mm",   *man_to_vt(s108_pl), "bridge"),
+        ("Elevated_Span_216mm",   *man_to_vt(s216_pl), "bridge"),
     ]
     write_3mf(SCRIPT_DIR / "climb_tracks_print_plate.3mf", tracks_plate)
-    print(f"Exported: {SCRIPT_DIR / 'climb_tracks_print_plate.3mf'}")
-
-    d1_pl = lay_flat_on_z0(descent_01_local, -56.0, 0.0)
-    d2_pl = lay_flat_on_z0(descent_02_flat,    0.0, 0.0)
-    d3_pl = lay_flat_on_z0(descent_03_local,  56.0, 0.0)
-    check_plate("Descent tracks plate", [d1_pl, d2_pl, d3_pl])
-
-    descent_plate = [
-        ("Descent_01_Crest_12deg",        *man_to_vt(d1_pl), "descent"),
-        ("Ramp_02_Mid_12deg_Universal",   *man_to_vt(d2_pl), "ramp"),
-        ("Descent_03_Exit_12deg",         *man_to_vt(d3_pl), "descent"),
-    ]
-    write_3mf(SCRIPT_DIR / "descent_tracks_print_plate.3mf", descent_plate)
-    print(f"Exported: {SCRIPT_DIR / 'descent_tracks_print_plate.3mf'}")
+    print(f"Exported: {SCRIPT_DIR / 'climb_tracks_print_plate.3mf'} (print 2x for Climb + Descent!)")
 
 
 if __name__ == "__main__":

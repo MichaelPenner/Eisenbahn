@@ -42,46 +42,43 @@ Measured directly against the generated `Trains/Locomotive/locomotive_assembly_o
 - **Flat bridge side (`-Y`)**: horizontal shelf at `Z = 79.151 mm`, female socket (`Ø12.53 mm` bore, `7.50 mm` neck).
 - **Sloped ramp side (`+Y`)**: male peg (`Ø11.30 mm` head, `6.00 mm` neck) above a sloped support shelf at exact **`-6.1155°`** (`tan θ = -1.500 / 14.000`, grade **`-10.714%`**, `Z = 79.151 → 77.651 mm`).
 
-### Compact 12.0° Climb (39% Shorter — 344.6 mm Saved!)
-Shortened from `881.6 mm` (5 tracks, 4 pillars) to **`537.0 mm`** (**3 tracks, 2 intermediate pillars**), matching standard wooden BRIO ramps and your existing `ramps.stl` (`11.64°`):
-- Smooth **`R = 650.0 mm`** vertical transition curves on Entry & Crest:
+### Symmetric Universal 12.0° Climb & Descent (v2 — Print 1 Track Plate ×2!)
+Upgraded to a **symmetric universal** 3-segment / 2-pillar design (**`559.0 mm`** total horizontal run, matching standard wooden BRIO ramps and your existing `ramps.stl` at `11.64°`):
+- Smooth **`R = 650.0 mm`** vertical transition curves on `Ramp_01` (concave) and `Ramp_03` (convex):
   - W1 3-axle mid-wheel sagitta: **`0.51 mm`** (absorbed by `0.375 mm` stub-axle bore play + `0.41 mm` proud TPU tires).
   - W2 front pogo-pin clearance: **`+1.01 mm`** remaining above rail top.
+- **Pitch `-12.0°` for Descent — zero separate descent track plate!** `Ramp_01` (concave) and `Ramp_03` (convex) now have **symmetric `25.0 mm` straight leads** (`> 19.0 mm` pillar head half-length for dead-flush seating with zero shaving!) AND **twin outer underside locating pockets on BOTH ends**:
+  - **Climb (`0°` pitch):** `Ramp_01` (`+19.40 mm`) → `Ramp_02` (`+40.35 mm`) → `Ramp_03` (`+19.40 mm`) = **`+79.151 mm`**
+  - **Descent (`-12.0°` pitch around X, preserving `Male → Female`!):** `Ramp_03` (`-19.40 mm`) → `Ramp_02` (`-40.35 mm`) → `Ramp_01` (`-19.40 mm`) = **`-79.151 mm`**
 - **Built-in anti-slip traction grooves**: `0.40 mm` deep × `1.20 mm` wide transverse serrations spaced every `5.0 mm` across both wheel groove floors so TPU tires grip the `12.0°` slope cleanly.
-- **Cohesive notch/cradle grappling across ALL pillars (`L1`, `L2`, `L3`)**: `Pillar_L1`, `Pillar_L2`, and `Pillar_L3` now ALL use the exact same symmetric twin outer locating tabs (`X = ±13.4 mm`, width `7.2 mm`) on both `-Y` and `+Y` sides — no integrated track piece, and **100% universal/reversible** for both Climb (`+12.0°`) and Descent (`-12.0°`, simply rotate 180° around Z)! Because the descent reverses male/female connectors (female socket on the upper end of sloped pillars), the older asymmetric center rib on `L1`/`L2` was replaced with twin outer tabs matching `L3`. (Original `pillar.3mf` is kept untouched on disk as reference.)
-- **Universal straight mid-ramp (`Ramp_02`):** Both ends use twin outer underside locating pockets, so a single `Ramp_02_Mid_Straight_12deg.stl` works identically for both Climb and Descent (simply rotate 180° around Z). The duplicate `Descent_02_Mid_Straight_12deg.stl` export has been removed; print `2×` `Ramp_02_Mid_Straight_12deg.stl` (one is included directly on `descent_tracks_print_plate.3mf` as `Ramp_02_Mid_12deg_Universal`).
-- **Complete Matching Descent Set (`Descent_01`, `03`, `04`, `05`):** Polarity-specific BRIO tongue-and-groove (Male peg / Female socket) counterparts for going back down from `Z_top = 91.151 mm` to ground (`Z_top = 12.000 mm`).
-
-> **Why `Ramp_01/03` ≠ `Descent_03/01`:** Although their curved side silhouettes match when turned 180° horizontally, their **Male peg and Female socket are swapped** (`Ramp_01`: Ground Male / Sloped Female ↔ `Descent_03`: Sloped Male / Ground Female; `Ramp_03`: Sloped Male / Top Female ↔ `Descent_01`: Top Male / Sloped Female). Because standard BRIO loops chain `Male → Female`, turning `Ramp_03` around creates a `Female ↔ Female` clash against the elevated span. By contrast, `Pillar_L1`, `Pillar_L2`, `Pillar_L3`, and `Ramp_02_Mid_Straight_12deg.stl` are 100% universal and rotate 180° cleanly.
+- **Cohesive notch/cradle grappling across ALL pillars (`L1`, `L2`, `L3`)**: `Pillar_L1` (`19.1 mm` cradle), `Pillar_L2` (`59.5 mm` cradle), and `Pillar_L3` (`79.15 mm` flat shelf) ALL use symmetric twin outer locating tabs (`X = ±13.4 mm`, width `7.2 mm`) on both `-Y` and `+Y` sides — **100% universal/reversible** (simply rotate `L1`/`L2` 180° around Z for the descent!).
+- **Exact `12.00°` helical curve option:** `Ramp_04/05` and `Descent_04/05` (`R = 241.69 mm`, `45°`, `ΔZ = ±40.35 mm`) remain separate because a 3D helix cannot be pitched without rolling sideways.
 - **Detachable single-piece parapet railings (half `108 mm` & full `216 mm`):** `Elevated_Span_Straight_108mm.stl` and `Elevated_Span_Straight_216mm.stl` match standard BRIO half/full straight lengths (`straights.stl`) as bare flat tracks with underside locating pockets and flush cross-tie channels. Their matching Burg/castle parapet railings (`Elevated_Span_108mm_Railing.stl`, `Elevated_Span_216mm_Railing.stl`) each print as **one single watertight piece** with flush bottom cross-ties and gentle snap-retention nibs so you can print them in any accent color/material and snap them on only where needed.
 
-### Bill of Materials (Ground → Elevated Span Climb & Matching Descent)
+### Bill of Materials (Ground → Elevated Span Climb & Universal Descent)
 
-All files live in `Tracks/Elevated_Climb_System/stl/` (16 watertight single-shell STLs).
+All files live in `Tracks/Elevated_Climb_System/stl/` (14 unique watertight single-shell STLs).
 
 | Qty | File | Role & Slope | Print Orientation |
 | :---: | --- | --- | --- |
-| 1 | `Ramp_01_Entry_Bottom_0_to_12deg.stl` | Climb bottom: Ground (`Z_top = 12.0`) → `R = 650 mm` → `12.0°` (`38.38 mm`, run `206.4 mm`, Male bottom / Female top) | Upright on `Z = 0` (`0.12 mm` layers or variable layer height) |
-| 2 | `Ramp_02_Mid_Straight_12deg.stl` | **Universal** straight `12.0°` mid-ramp (`1×` climb + `1×` descent — rotate 180°; `126.9 mm` slope len, `ΔZ = 26.38 mm`, symmetric twin outer pockets) | **Flat on `Z = 0` (100% support-free!)** |
-| 0–1 | `Ramp_04_Mid_Curve_R182_45deg_R.stl` / `Ramp_05_..._L.stl` | Optional helical 45° ascending curve (`10.46°`, `ΔZ = +26.38 mm`, swaps for `Ramp_02`!) | Upright with tree support |
-| 1 | `Ramp_03_Crest_Top_12_to_0deg.stl` | Climb top: `12.0°` (`64.77 mm`) → `R = 650 mm` → flat landing (`91.151 mm`, Male bottom / Female top) | Upright on `Z = 0` (`0.12 mm` layers) |
-| 1 | `Descent_01_Crest_Top_0_to_12deg.stl` | Descent top: flat (`91.151 mm`) → `R = 650 mm` → `-12.0°` (`64.77 mm`, Male top / Female bottom) | Upright on `Z = 0` (`0.12 mm` layers) |
-| 0–1 | `Descent_04_Mid_Curve_R182_45deg_R.stl` / `Descent_05_..._L.stl` | Optional helical 45° descending curve (`-10.46°`, `ΔZ = -26.38 mm`, swaps for universal `Ramp_02`!) | Upright with tree support |
-| 1 | `Descent_03_Exit_Bottom_12_to_0deg.stl` | Descent bottom: `-12.0°` (`38.38 mm`) → `R = 650 mm` → Ground (`12.0 mm`, Male top / Female bottom) | Upright on `Z = 0` (`0.12 mm` layers) |
-| 1–2 each | `Pillar_L1_26p4mm_Slope12deg.stl`, `Pillar_L2_52p8mm_Slope12deg.stl` | **Universal** sloped `12.0°` cradle pillars with smooth `R = 2.0 mm` rounded shafts & symmetric twin outer tabs (rotate 180° for descent!) | Upright on `Z = 0` (support-free) |
+| **2** | `Ramp_01_Concave_Universal_0_to_12deg.stl` | **Universal concave transition** (`1×` Climb entry `0° → +12°`, `+19.40 mm`; `1×` Descent exit pitched `-12°` `-12° → 0°`, `-19.40 mm`; `25 mm` leads + pockets both ends!) | Upright on `Z = 0` (`0.12 mm` layers or variable layer height) |
+| **2** | `Ramp_02_Mid_Straight_12deg.stl` | **Universal** straight `12.0°` mid-ramp (`1×` climb + `1×` descent; `194.1 mm` slope len, `ΔZ = ±40.35 mm`, symmetric twin outer pockets) | **Flat on `Z = 0` (100% support-free!)** |
+| **2** | `Ramp_03_Convex_Universal_12_to_0deg.stl` | **Universal convex transition** (`1×` Climb crest `+12° → 0°`, `+19.40 mm`; `1×` Descent crest pitched `-12°` `0° → -12°`, `-19.40 mm`; `25 mm` leads + pockets both ends!) | Upright on `Z = 0` (`0.12 mm` layers) |
+| 0–1 | `Ramp_04_Mid_Curve_R242_45deg_R.stl` / `Ramp_05_..._L.stl` | Optional helical 45° ascending curve (exact `12.00°`, `ΔZ = +40.35 mm`, swaps for `Ramp_02`!) | Upright with tree support |
+| 0–1 | `Descent_04_Mid_Curve_R242_45deg_R.stl` / `Descent_05_..._L.stl` | Optional helical 45° descending curve (exact `-12.00°`, `ΔZ = -40.35 mm`, swaps for `Ramp_02`!) | Upright with tree support |
+| **2 each** | `Pillar_L1_19p1mm_Slope12deg.stl`, `Pillar_L2_59p5mm_Slope12deg.stl` | **Universal** sloped `12.0°` cradle pillars (`L1` cradle `19.13 mm`, `L2` cradle `59.48 mm`) with smooth `R = 2.0 mm` rounded shafts & symmetric twin outer tabs (rotate 180° around Z for descent!) | Upright on `Z = 0` (support-free) |
 | 2+ | `Pillar_L3_79p2mm_Flat_Extension.stl` | Cohesive flat top & extension pillar (`Z_shelf = 79.151 mm`, symmetric twin-tab cradle both sides — replaces `pillar.3mf`!) | Upright on `Z = 0` (support-free) |
 | 1+ | `Elevated_Span_Straight_108mm.stl` | Bare flat half-length `108 mm` elevated track (`Z_bot = 79.151 mm`) w/ end pockets & 2 flush tie channels | Flat on `Z = 0` (support-free) |
 | 0–1+ | `Elevated_Span_108mm_Railing.stl` | Optional **single-piece** clip-on castle parapet railing for `108 mm` span (`3` merlons, `Z_bot = 79.151 mm`) | Flat on `Z = 0` (support-free) |
 | 1+ | `Elevated_Span_Straight_216mm.stl` | Bare flat full-length `216 mm` elevated track (`Z_bot = 79.151 mm`) w/ end pockets & 4 flush tie channels | Flat on `Z = 0` (support-free) |
 | 0–1+ | `Elevated_Span_216mm_Railing.stl` | Optional **single-piece** clip-on castle parapet railing for `216 mm` span (`8` merlons, `Z_bot = 79.151 mm`) | Flat on `Z = 0` (support-free) |
 
-> **Upgrade Note:** If you already printed older asymmetric `Pillar_L1`/`Pillar_L2` pieces (with a wide center rib on the upper side), print the updated `climb_pillars_print_plate.3mf` for the descent — the old center rib would block the descent's upper female socket.
+> **Upgrade Note (v1 → v2):** Older asymmetric v1 ramps (`14 mm` / `58.6 mm` leads) and v1 pillars (`26.4 / 52.8 mm`) are **not** mix-and-match compatible with v2 (`25 mm` symmetric leads, `19.1 / 59.5 mm` pillars). Print `2×` of the two v2 plates below for a clean universal Climb + Descent loop!
 
-**Pre-arranged 256 × 256 mm plates:**
-- `climb_pillars_print_plate.3mf` (universal `Pillar_L1`, `Pillar_L2`, `Pillar_L3`, + `Elevated_Span_108mm_Railing`, `Elevated_Span_216mm_Railing`)
-- `climb_tracks_print_plate.3mf` (`Ramp_01`, `Ramp_02`, `Ramp_03`, bare `Elevated_Span_108mm`, bare `Elevated_Span_216mm`)
-- `descent_tracks_print_plate.3mf` (`Descent_01`, universal `Ramp_02_Mid_12deg_Universal`, `Descent_03`, `152.0 × 225.9 mm`, `0.000 mm³` pairwise overlap)
-- `climb_system_full_assembly.3mf` (full Climb → `Pillar_L3_Top` → `Elevated_Span_216mm` + `Railing` → `Pillar_L3_Mid` → `Elevated_Span_108mm` + `Railing` → `Pillar_L3_Flat_Ext` → full Descent + `Ground_Exit_144` + lower crossing track + 2 clearance gauges)
+**Pre-arranged 256 × 256 mm plates (print each `2×` for full Climb + Descent!):**
+- `climb_pillars_print_plate.3mf` (`177.2 × 168.5 mm`, `0.000 mm³` overlap — universal `Pillar_L1`, `Pillar_L2`, `Pillar_L3`, + `Elevated_Span_108mm_Railing`, `Elevated_Span_216mm_Railing`)
+- `climb_tracks_print_plate.3mf` (`232.0 × 233.3 mm`, `0.000 mm³` overlap — universal `Ramp_01_Concave_12deg`, `Ramp_02_Mid_12deg`, `Ramp_03_Convex_12deg`, bare `Elevated_Span_108mm`, bare `Elevated_Span_216mm`)
+- `climb_system_full_assembly.3mf` (full Climb → `Pillar_L3_Top` → `Elevated_Span_216mm` + `Railing` → `Pillar_L3_Mid` → `Elevated_Span_108mm` + `Railing` → `Pillar_L3_Flat_Ext` → **SAME 3 ramps pitched `-12°`** + `Ground_Exit_144` + lower crossing track + 2 clearance gauges)
 
 **Verified full-loop assembly collisions (`generate_climb_system_cad.py`):**
 - `Ground_Approach ^ Ramp_01`, `Ramp_01 ^ Mid`, `Mid ^ Ramp_03`, `Ramp_03 ^ Span_216mm`, `Span_216mm ^ Span_108mm`: `0.000 mm³`
@@ -89,11 +86,11 @@ All files live in `Tracks/Elevated_Climb_System/stl/` (16 watertight single-shel
 - `Pillar_L1 ^ Ramp_01 / Ramp_02`, `Pillar_L2 ^ Ramp_02 / Ramp_03`: `0.000 mm³`
 - `Span_216mm ^ Pillar_L3_Top / Mid`, `Span_216mm ^ Railing_216mm`, `Railing_216mm ^ Pillar_L3_Top / Mid`: `0.000 mm³`
 - `Span_108mm ^ Pillar_L3_Mid / Ext`, `Span_108mm ^ Railing_108mm`, `Railing_108mm ^ Pillar_L3_Mid / Ext`: `0.000 mm³`
-- `Span_108mm ^ Descent_01`, `Descent_01 ^ Pillar_L3_Ext`, `Descent_01 ^ Railing_108mm`: `0.000 mm³`
-- `Pillar_L2_Desc ^ Descent_01 / Descent_02`, `Descent_01 ^ Descent_02`, `Descent_02 ^ Descent_03`: `0.000 mm³`
-- `Pillar_L1_Desc ^ Descent_02 / Descent_03`, `Descent_03 ^ Ground_Exit`: `0.000 mm³`
+- `Span_108mm ^ Desc_R3 (pitched)`, `Desc_R3 ^ Pillar_L3_Ext`, `Desc_R3 ^ Railing_108mm`: `0.000 mm³`
+- `Pillar_L2_Desc ^ Desc_R3 / Desc_R2`, `Desc_R3 ^ Desc_R2`, `Desc_R2 ^ Desc_R1`: `0.000 mm³`
+- `Pillar_L1_Desc ^ Desc_R2 / Desc_R1`, `Desc_R1 ^ Ground_Exit`: `0.000 mm³`
 - `Loco_Gauge_1 ^ Span_216mm / Railing_216mm / Pillar_L3_Top / Mid`, `Loco_Gauge_2 ^ Span_108mm / Railing_108mm / Pillar_L3_Mid / Ext`: `0.000 mm³` (`+4.79 mm` vertical headroom!)
-- `Descent_01 Z_max = 91.151 mm`, `Descent_03 Z_min = 0.000 mm`
+- `Climb R1 Z_min = 0.000 mm`, `R3 Z_max = 91.151 mm` · `Desc R3 Z_max = 91.151 mm`, `R1 Z_min = 0.000 mm`
 
 ---
 
@@ -128,7 +125,7 @@ cad/
 ├── Tracks/
 │   ├── Basic/                         # straights, straights_nfc_25mm (+ 108mm/216mm NFC), curves, criss_cross, wobbly_straight, ramps, Thin_Tracks.3mf
 │   ├── Realistic Tracks/              # Railroad_Basic_Set.3mf
-│   ├── Elevated_Climb_System/         # 12° climb & descent generator, 16 unique STLs (incl. 108/216mm spans + railings), 4x 3MF plates/full-loop assembly
+│   ├── Elevated_Climb_System/         # Symmetric universal v2 (pitch -12° for descent): 14 unique STLs, 2 plates (×2) + full-loop assembly
 │   ├── Smart_Motorized/
 │   │   ├── Charging_Track/            # v3: Charging_Track.stl (shifted pad + embedded 1.47" LCD), Bottom_Cover.stl, Assembly/Print_Plate 3MFs + v2_legacy.stl
 │   │   ├── Schranke/                  # v2: Drive Cabinet (Schrankenantrieb) + thick opaque Weiche-style Ampel, 3MFs, generator, stl/ (9 STLs)

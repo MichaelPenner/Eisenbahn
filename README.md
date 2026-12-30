@@ -16,7 +16,7 @@ An open-source, 3D-printable, **BRIO-compatible smart wooden railway** combining
   - Embedded `Waveshare ESP32-C6-LCD-1.47` (`172×320` IPS LVGL dashboard with Setup QR code, live `mA/V` telemetry, fleet view, and fault overlays).
   - Protected `5V` copper rail (`1.5 A` PTC polyfuse + High-Side MOSFET switch + `INA219` short-circuit trip) and embedded `Ø25 mm` NTAG213 tag under a flush insulating cap.
   - Serves the entire **offline Web Stellwerk PWA** gzipped from LittleFS at `http://eisenbahn.local` — **no Home Assistant required**, while remaining **100% parallel-compatible** with Home Assistant!
-- **Compact `12.0°` Elevated Climb, Bridge & Descent System:** 3-step `R = 650 mm` transition ramps with `+4.79 mm` locomotive chimney clearance, universal reversible pillars (`L1/L2/L3`) and universal mid-straight (`Ramp_02`), plus clip-on castle railings.
+- **Symmetric Universal `12.0°` Elevated Climb & Descent System (v2):** 3-segment `R = 650 mm` transition ramps with `+4.79 mm` locomotive chimney clearance. Symmetric `25 mm` leads & pockets on both ends let the **exact same printed track plate work both UP and DOWN** (just pitch `-12°` for descent — only `2` print plates printed `2×`!), plus clip-on castle railings.
 - **Motorized Track Expansion:** SG90 + WLED left/right switches (`Weiche`), track-closing railway gate (`Gleisschranke`), hidden right-tower motorized castle gate (`Burgtor`), and `Klappbrücke` reed safety sensor.
 - **Zero-Touch Pairing & Wireless OTA:** Place a fresh train on the charging track, tap **Zug koppeln**, and 3× `5V` rail pulses trigger ESP-NOW Wi-Fi onboarding. Update everything wirelessly via OTA thereafter.
 
@@ -51,7 +51,7 @@ Eisenbahn/
 ├── cad/                            # Parametric Python generators, watertight STLs & 256×256 mm .3mf plates
 │   ├── Tracks/
 │   │   ├── Basic/                  # Straights (+ mid-print NFC 25 mm), curves, criss-cross, Thin_Tracks.3mf
-│   │   ├── Elevated_Climb_System/  # 12° climb & descent (16 unique STLs, 3 plates + full-loop assembly)
+│   │   ├── Elevated_Climb_System/  # Symmetric universal v2 (14 unique STLs, 2 plates ×2 + full-loop assembly)
 │   │   ├── Smart_Motorized/        # Charging_Track (v4), Weiche (L/R), Schranke
 │   │   ├── Themed_Tracks/          # Alpine Viaduct, Steel Truss, Timber Trestle, Burg (+ Motorized_Burgtor)
 │   │   └── Realistic Tracks/       # Railroad_Basic_Set.3mf

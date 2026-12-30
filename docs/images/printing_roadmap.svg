@@ -88,10 +88,10 @@
     <rect x="0" y="0" width="184" height="32" rx="10" fill="#2563eb"/>
     <rect x="0" y="20" width="184" height="12" fill="#2563eb"/>
     <text x="92" y="21" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">PHASE 4 · Climb &amp; Bridge</text>
-    <text x="12" y="54" font-size="10.2" font-weight="700" fill="#0f172a">3 Plates (12.0°):</text>
+    <text x="12" y="54" font-size="10.2" font-weight="700" fill="#0f172a">2 Universal Plates (×2):</text>
     <text x="12" y="70" font-size="9.4" fill="#334155">• climb_pillars_print_plate</text>
     <text x="12" y="84" font-size="9.4" fill="#334155">• climb_tracks_print_plate</text>
-    <text x="12" y="98" font-size="9.4" fill="#334155">• descent_tracks_print_plate</text>
+    <text x="12" y="98" font-size="9.4" fill="#166534" font-weight="700">✓ Same parts UP &amp; DOWN!</text>
     <line x1="12" y1="112" x2="172" y2="112" stroke="#bfdbfe" stroke-width="1.2"/>
     <text x="12" y="130" font-size="9.6" font-weight="700" fill="#1e40af">Settings:</text>
     <text x="12" y="146" font-size="9.4" fill="#334155">Ramps: <tspan font-weight="700">0.12 mm</tspan> (smooth arc)</text>

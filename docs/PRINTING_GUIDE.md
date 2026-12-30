@@ -85,27 +85,25 @@ Start by printing a quick test oval to verify BRIO socket fit on your printer be
 
 ---
 
-## Phase 4: Compact `12.0°` Elevated Climb, Bridge & Descent System
+## Phase 4: Symmetric Universal `12.0°` Elevated Climb & Descent System (v2)
 
-![Elevated 12.0° Climb Clearance and Connector Polarity](images/elevated_climb_polarity.svg)
+![Symmetric Universal 12.0° Climb System v2](images/elevated_climb_polarity.svg)
 
-This compact 3-step climb reaches `Z_shelf = 79.151 mm` (`Z_top = 91.151 mm`), clearing the `74.36 mm` steam locomotive chimney with **`+4.79 mm` vertical margin** underneath flat spans and clip-on castle railings.
+This symmetric universal climb reaches `Z_shelf = 79.151 mm` (`Z_top = 91.151 mm`), clearing the `74.36 mm` steam locomotive chimney with **`+4.79 mm` vertical margin** underneath flat spans and clip-on castle railings.
 
 ### Pre-Arranged `256 × 256 mm` Print Plates (`cad/Tracks/Elevated_Climb_System/`)
-1. **Pillars & Railings:** [`climb_pillars_print_plate.3mf`](../cad/Tracks/Elevated_Climb_System/climb_pillars_print_plate.3mf) — universal `Pillar_L1`, `Pillar_L2`, `Pillar_L3` + detachable `Elevated_Span_108mm_Railing` & `216mm_Railing`. Print **2×** of this plate for a full climb + descent loop (skip extra railings if not needed).
-2. **Climb Tracks & Bridge Spans:** [`climb_tracks_print_plate.3mf`](../cad/Tracks/Elevated_Climb_System/climb_tracks_print_plate.3mf) — `Ramp_01_Entry`, universal `Ramp_02_Mid`, `Ramp_03_Crest`, bare `Elevated_Span_108mm`, bare `Elevated_Span_216mm`. Use **`0.12 mm` layers** (or variable layer height) on the curved ramps!
-3. **Descent Tracks:** [`descent_tracks_print_plate.3mf`](../cad/Tracks/Elevated_Climb_System/descent_tracks_print_plate.3mf) — `Descent_01_Crest`, universal **`Ramp_02_Mid_12deg_Universal`**, and `Descent_03_Exit` (`152.0 × 225.9 mm`, zero overlap).
-4. **Full-Loop Reference Assembly:** [`climb_system_full_assembly.3mf`](../cad/Tracks/Elevated_Climb_System/climb_system_full_assembly.3mf)
+**Print each plate `2×` for a complete Climb + Bridge + Descent loop** — zero separate descent plate needed!
+1. **Pillars & Railings (`×2`):** [`climb_pillars_print_plate.3mf`](../cad/Tracks/Elevated_Climb_System/climb_pillars_print_plate.3mf) — universal `Pillar_L1` (`19.1 mm`), `Pillar_L2` (`59.5 mm`), `Pillar_L3` (`79.2 mm` flat) + detachable `Elevated_Span_108mm_Railing` & `216mm_Railing`.
+2. **Universal Tracks & Bridge Spans (`×2`):** [`climb_tracks_print_plate.3mf`](../cad/Tracks/Elevated_Climb_System/climb_tracks_print_plate.3mf) — symmetric `Ramp_01_Concave_12deg` (`±19.40 mm`), universal `Ramp_02_Mid_12deg` (`±40.35 mm`), symmetric `Ramp_03_Convex_12deg` (`±19.40 mm`), bare `Elevated_Span_108mm`, bare `Elevated_Span_216mm`. Use **`0.12 mm` layers** (or variable layer height) on the curved ramps!
+3. **Full-Loop Reference Assembly:** [`climb_system_full_assembly.3mf`](../cad/Tracks/Elevated_Climb_System/climb_system_full_assembly.3mf) — shows the exact same 3 ramp parts climbing up and pitched `-12.0°` going back down.
 
-### Universal vs. Polarity-Specific Parts (Important!)
-- **100% Universal (rotate 180° around Z):**
-  - `Pillar_L1_26p4mm_Slope12deg.stl`, `Pillar_L2_52p8mm_Slope12deg.stl`, `Pillar_L3_79p2mm_Flat_Extension.stl`
-  - `Ramp_02_Mid_Straight_12deg.stl` *(print **2×**: 1× climb + 1× descent — duplicate `Descent_02` STL has been removed!)*
-- **Polarity-Specific (keep both sets!):**
-  - `Ramp_01` (Ground `M` / Sloped `F`) ≠ `Descent_03` (Sloped `M` / Ground `F`)
-  - `Ramp_03` (Sloped `M` / Top `F`) ≠ `Descent_01` (Top `M` / Sloped `F`)
-  - Rotating `Ramp_03` 180° creates a **`Female ↔ Female` clash** against `Elevated_Span` — so always use `Descent_01` and `Descent_03` on the downhill side.
-  - Optional helical curves (`Ramp_04/05` vs `Descent_04/05`) also swap `M/F` polarity and print upright with tree supports.
+### How the Same Parts Work UP and DOWN (Pitch `-12.0°`)
+- `Ramp_01` (concave) and `Ramp_03` (convex) both have **symmetric `25.0 mm` straight leads** and **twin outer underside pockets on BOTH ends**:
+  - **Climb:** `Ramp_01` (`0° → +12°`) → `Ramp_02` (`+12°`) → `Ramp_03` (`+12° → 0°`).
+  - **Descent:** pitch those exact same parts **`-12.0°` forward** while keeping `Male → Female` pointing the same way: `Ramp_03` (`0° → -12°`) → `Ramp_02` (`-12°`) → `Ramp_01` (`-12° → 0°`).
+- **Rotate `Pillar_L1` / `Pillar_L2` 180° around Z** for the descent (all 3 pillars have symmetric twin outer tabs on both ends).
+- **Do NOT spin ramps 180° around Z** (that swaps Male/Female connectors).
+- **Only exception:** Optional 45° helical curves (`Ramp_04/05` vs `Descent_04/05`, `R = 241.7 mm`, exact `12.00°`) stay separate because a 3D helix cannot be pitched without banking sideways.
 
 > **Tip:** Built-in `0.40 mm` transverse traction serrations are molded into both wheel grooves of every ramp so the TPU traction tires grip the `12.0°` slope cleanly. Do not sand the groove floors smooth!
 
