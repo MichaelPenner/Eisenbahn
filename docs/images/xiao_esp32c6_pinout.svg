@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 550" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1120" height="550" rx="14" fill="#f8fafc"/>
+  <rect x="16" y="16" width="1088" height="518" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <text x="40" y="52" font-size="20" font-weight="700" fill="#0f172a">Seeed Studio XIAO ESP32-C6 – Front &amp; Back Pinout Map (2-Wagon Coal Train)</text>
+  <text x="40" y="72" font-size="12" fill="#475569">All 11 edge pins (D0–D10) + 2 non-strapping back pads (MTCK/GPIO6, MTDO/GPIO7) = 13 strapping-free GPIOs · Mounted in Wagon 2 Front Bay</text>
+
+  <!-- ==================== FRONT VIEW ==================== -->
+  <text x="280" y="108" text-anchor="middle" font-size="15" font-weight="700" fill="#1e293b">TOP / FRONT VIEW (Edge Pins)</text>
+
+  <!-- Board Body Front -->
+  <rect x="205" y="130" width="150" height="310" rx="12" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
+  <rect x="247" y="118" width="66" height="22" rx="4" fill="#94a3b8" stroke="#475569"/>
+  <text x="280" y="133" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">USB-C</text>
+  <rect x="235" y="195" width="90" height="90" rx="6" fill="#334155" stroke="#475569"/>
+  <text x="280" y="236" text-anchor="middle" font-size="12" font-weight="700" fill="#e2e8f0">ESP32-C6</text>
+  <text x="280" y="253" text-anchor="middle" font-size="10" fill="#38bdf8">Wi-Fi 6 / BLE</text>
+
+  <!-- Left Pins (D0-D6) -->
+  <g font-size="11" font-weight="600">
+    <circle cx="205" cy="166" r="7" fill="#fbbf24" stroke="#0f172a"/>
+    <text x="189" y="170" text-anchor="end" fill="#6b21a8">Battery ADC (100k/100k) ← D0 (GPIO0)</text>
+
+    <circle cx="205" cy="206" r="7" fill="#fbbf24" stroke="#0f172a"/>
+    <text x="189" y="210" text-anchor="end" fill="#6b21a8">5V Charge Sense (10k/10k) ← D1 (GPIO1)</text>
+
+    <circle cx="205" cy="246" r="7" fill="#fbbf24" stroke="#0f172a"/>
+    <text x="189" y="250" text-anchor="end" fill="#15803d">HW-627 IN1 (Fwd) ← D2 (GPIO2)</text>
+
+    <circle cx="205" cy="286" r="7" fill="#fbbf24" stroke="#0f172a"/>
+    <text x="189" y="290" text-anchor="end" fill="#15803d">HW-627 IN2 (Rev) ← D3 (GPIO21)</text>
+
+    <circle cx="205" cy="326" r="7" fill="#fbbf24" stroke="#0f172a"/>
+    <text x="189" y="330" text-anchor="end" fill="#1d4ed8">MAX98357A BCLK ← D4 (GPIO22)</text>
+
+    <circle cx="205" cy="366" r="7" fill="#fbbf24" stroke="#0f172a"/>
+    <text x="189" y="370" text-anchor="end" fill="#1d4ed8">MAX98357A LRC ← D5 (GPIO23)</text>
+
+    <circle cx="205" cy="406" r="7" fill="#fbbf24" stroke="#0f172a"/>
+    <text x="189" y="410" text-anchor="end" fill="#1d4ed8">MAX98357A DIN ← D6 (GPIO16)</text>
+  </g>
+
+  <!-- Right Pins (5V, GND, 3V3, D10-D7) -->
+  <g font-size="11" font-weight="600">
+    <circle cx="355" cy="166" r="7" fill="#ef4444" stroke="#0f172a"/>
+    <text x="371" y="170" fill="#dc2626">5V → USB VBUS only (0V on bat)</text>
+
+    <circle cx="355" cy="206" r="7" fill="#64748b" stroke="#0f172a"/>
+    <text x="371" y="210" fill="#334155">GND → Common Ground (all modules)</text>
+
+    <circle cx="355" cy="246" r="7" fill="#f97316" stroke="#0f172a"/>
+    <text x="371" y="250" fill="#c2410c">3V3 → RC522 VCC/RST (+ HW-627 EEP)</text>
+
+    <circle cx="355" cy="286" r="7" fill="#fbbf24" stroke="#0f172a"/>
+    <text x="371" y="290" fill="#1d4ed8">D10 (GPIO18) → RC522 MOSI</text>
+
+    <circle cx="355" cy="326" r="7" fill="#fbbf24" stroke="#0f172a"/>
+    <text x="371" y="330" fill="#1d4ed8">D9 (GPIO20) ← RC522 MISO</text>
+
+    <circle cx="355" cy="366" r="7" fill="#fbbf24" stroke="#0f172a"/>
+    <text x="371" y="370" fill="#1d4ed8">D8 (GPIO19) → RC522 SCK</text>
+
+    <circle cx="355" cy="406" r="7" fill="#fbbf24" stroke="#0f172a"/>
+    <text x="371" y="410" fill="#1d4ed8">D7 (GPIO17) → RC522 SDA/CS</text>
+  </g>
+
+  <!-- Divider Line -->
+  <line x1="590" y1="95" x2="590" y2="498" stroke="#e2e8f0" stroke-width="1.5" stroke-dasharray="6 4"/>
+
+  <!-- ==================== BACK VIEW ==================== -->
+  <text x="840" y="108" text-anchor="middle" font-size="15" font-weight="700" fill="#1e293b">BOTTOM / BACK VIEW (Solder Pads)</text>
+
+  <!-- Board Body Back -->
+  <rect x="765" y="130" width="150" height="310" rx="12" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+  <rect x="807" y="118" width="66" height="22" rx="4" fill="#64748b"/>
+  <text x="840" y="133" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">USB-C (back)</text>
+
+  <!-- BAT+ and BAT- pads -->
+  <rect x="787" y="170" width="26" height="26" rx="4" fill="#ef4444" stroke="#fca5a5" stroke-width="1.5"/>
+  <text x="800" y="187" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">B+</text>
+  <line x1="787" y1="183" x2="740" y2="183" stroke="#dc2626" stroke-width="2.5"/>
+  <text x="733" y="180" text-anchor="end" font-size="11" font-weight="700" fill="#dc2626">BAT+</text>
+  <text x="733" y="194" text-anchor="end" font-size="10" fill="#475569">← TP4056 OUT+</text>
+
+  <rect x="867" y="170" width="26" height="26" rx="4" fill="#64748b" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="880" y="187" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">B-</text>
+  <line x1="893" y1="183" x2="940" y2="183" stroke="#1e293b" stroke-width="2.5"/>
+  <text x="947" y="180" font-size="11" font-weight="700" fill="#1e293b">BAT-</text>
+  <text x="947" y="194" font-size="10" fill="#475569">← TP4056 OUT-</text>
+
+  <!-- JTAG / Extra GPIO Pads -->
+  <text x="840" y="240" text-anchor="middle" font-size="10" font-weight="700" fill="#94a3b8">EXTRA GPIO PADS</text>
+
+  <!-- MTCK (GPIO6) - SAFE -->
+  <circle cx="803" cy="276" r="10" fill="#22c55e" stroke="#bbf7d0" stroke-width="2"/>
+  <text x="803" y="280" text-anchor="middle" font-size="9" font-weight="700" fill="#052e16">G6</text>
+  <line x1="793" y1="276" x2="740" y2="276" stroke="#16a34a" stroke-width="2.5"/>
+  <text x="733" y="272" text-anchor="end" font-size="11" font-weight="700" fill="#15803d">MTCK (GPIO6) ✓</text>
+  <text x="733" y="286" text-anchor="end" font-size="10" fill="#475569">→ 3× WS2812B (330Ω)</text>
+
+  <!-- MTDO (GPIO7) - SAFE -->
+  <circle cx="877" cy="276" r="10" fill="#06b6d4" stroke="#a5f3fc" stroke-width="2"/>
+  <text x="877" y="280" text-anchor="middle" font-size="9" font-weight="700" fill="#083344">G7</text>
+  <line x1="887" y1="276" x2="940" y2="276" stroke="#0891b2" stroke-width="2.5"/>
+  <text x="947" y="272" font-size="11" font-weight="700" fill="#0e7490">MTDO (GPIO7) ✓</text>
+  <text x="947" y="286" font-size="10" fill="#15803d">→ Seeed Grove EN (Direct!)</text>
+
+  <!-- Strapping Pads (DO NOT USE) -->
+  <circle cx="803" cy="340" r="10" fill="#475569" stroke="#ef4444" stroke-width="2"/>
+  <text x="803" y="344" text-anchor="middle" font-size="9" font-weight="700" fill="#fca5a5">G4</text>
+  <text x="733" y="344" text-anchor="end" font-size="10" fill="#b91c1c">MTMS (GPIO4) – Strapping</text>
+
+  <circle cx="877" cy="340" r="10" fill="#475569" stroke="#ef4444" stroke-width="2"/>
+  <text x="877" y="344" text-anchor="middle" font-size="9" font-weight="700" fill="#fca5a5">G5</text>
+  <text x="947" y="344" font-size="10" fill="#b91c1c">MTDI (GPIO5) – Strapping</text>
+
+  <circle cx="840" cy="395" r="10" fill="#475569" stroke="#ef4444" stroke-width="2"/>
+  <text x="840" y="399" text-anchor="middle" font-size="9" font-weight="700" fill="#fca5a5">G9</text>
+  <text x="840" y="422" text-anchor="middle" font-size="10" fill="#fca5a5">BOOT (GPIO9) – Leave Free</text>
+
+  <!-- Legend Box Bottom -->
+  <rect x="40" y="472" width="1040" height="44" rx="8" fill="#f0fdf4" stroke="#86efac"/>
+  <text x="560" y="491" text-anchor="middle" font-size="11.5" font-weight="700" fill="#166534">
+    13 Strapping-Free GPIOs on XIAO ESP32-C6: D0–D10 + MTCK (GPIO6 → 3× WS2812B) + MTDO (GPIO7 → Seeed Grove Water Atomization EN directly!).
+  </text>
+  <text x="560" y="508" text-anchor="middle" font-size="10.5" fill="#15803d">
+    Leave Seeed Grove NC pin unconnected · Share Common GND between XIAO, 5V Boost, and Seeed Grove module.
+  </text>
+</svg>

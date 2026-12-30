@@ -1,0 +1,50 @@
+# =============================================================================
+# Home Assistant Helfer & Backup-Automationen für Smart Brio Eisenbahn
+#
+# Diese Blöcke in deine Home Assistant `configuration.yaml` (oder ein Package)
+# einfügen – oder die beiden `input_boolean` Helfer direkt über die HA-UI unter
+# Einstellungen -> Geräte & Dienste -> Helfer anlegen!
+# =============================================================================
+
+input_boolean:
+  eisenbahn_power:
+    name: "Eisenbahn Ein/Aus"
+    icon: mdi:train-variant
+    initial: true
+
+  eisenbahn_automatik:
+    name: "Eisenbahn Automatik"
+    icon: mdi:robot
+    initial: false
+
+# Optional: Hardware-Sicherheitsnetz in Home Assistant, falls der Browser
+# einmal geschlossen ist und die Eisenbahn ausgeschaltet oder die Klappbrücke
+# geöffnet wird:
+automation:
+  - alias: "Eisenbahn – Master AUS stoppt alle Loks"
+    id: eisenbahn_master_power_off
+    trigger:
+      - platform: state
+        entity_id: input_boolean.eisenbahn_power
+        to: "off"
+    action:
+      - service: button.press
+        target:
+          entity_id:
+            - button.lok_1_emergency_stop
+            # Weitere Loks hier ergänzen:
+            # - button.lok_2_emergency_stop
+
+  - alias: "Eisenbahn – Klappbrücke offen (Not-Stopp Backup)"
+    id: eisenbahn_bridge_open_backup
+    trigger:
+      - platform: state
+        entity_id: binary_sensor.klappbruecke_closed
+        to: "off"
+    action:
+      - service: button.press
+        target:
+          entity_id:
+            - button.lok_1_horn
+            # Optional auch Not-Stopp falls das Browser-Stellwerk nicht offen ist:
+            # - button.lok_1_emergency_stop

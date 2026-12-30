@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="960" height="470" rx="14" fill="#f8fafc"/>
+  <rect x="14" y="14" width="932" height="442" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <text x="36" y="48" font-size="20" font-weight="700" fill="#0f172a">Track-Closing Railway Gate (Gleisschranke) – ESP8266 + SG90 + WLED</text>
+  <text x="36" y="68" font-size="12" fill="#475569">Controller: ESP8266 (Wemos D1 Mini / NodeMCU · esphome/schranke_1.yaml) · Lowers Boom Directly Across Tracks + DMA WLED Lights</text>
+
+  <!-- ESP8266 Wemos D1 Mini Board -->
+  <g transform="translate(46, 102)">
+    <rect x="0" y="0" width="236" height="292" rx="12" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
+    <rect x="73" y="-10" width="90" height="20" rx="4" fill="#94a3b8" stroke="#475569"/>
+    <text x="118" y="4" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">Micro-USB (5V)</text>
+    <text x="118" y="42" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">ESP8266</text>
+    <text x="118" y="60" text-anchor="middle" font-size="11" fill="#38bdf8">Wemos D1 Mini / NodeMCU</text>
+    <text x="118" y="76" text-anchor="middle" font-size="10" fill="#94a3b8">schranke_1.yaml</text>
+
+    <!-- Right-side Pins -->
+    <circle cx="236" cy="108" r="6.5" fill="#ef4444" stroke="#0f172a" stroke-width="1.5"/>
+    <text x="220" y="112" text-anchor="end" font-size="12" font-weight="700" fill="#fca5a5">5V (VIN)</text>
+
+    <circle cx="236" cy="148" r="6.5" fill="#f59e0b" stroke="#0f172a" stroke-width="1.5"/>
+    <text x="220" y="152" text-anchor="end" font-size="12" font-weight="700" fill="#fde68a">D5 (GPIO14)</text>
+
+    <circle cx="236" cy="190" r="6.5" fill="#10b981" stroke="#0f172a" stroke-width="1.5"/>
+    <text x="220" y="194" text-anchor="end" font-size="12" font-weight="700" fill="#6ee7b7">RX (GPIO3 · DMA)</text>
+
+    <circle cx="236" cy="232" r="6.5" fill="#a855f7" stroke="#0f172a" stroke-width="1.5"/>
+    <text x="220" y="236" text-anchor="end" font-size="12" font-weight="700" fill="#e9d5ff">D7 (GPIO13)</text>
+
+    <circle cx="236" cy="270" r="6.5" fill="#64748b" stroke="#0f172a" stroke-width="1.5"/>
+    <text x="220" y="274" text-anchor="end" font-size="12" font-weight="700" fill="#cbd5e1">GND</text>
+  </g>
+
+  <!-- 5V Rail & 470uF Brownout Protection Capacitor -->
+  <path d="M 289 210 L 444 210 L 444 138 L 545 138" fill="none" stroke="#dc2626" stroke-width="3"/>
+  <path d="M 444 210 L 444 252 L 545 252" fill="none" stroke="#dc2626" stroke-width="2.6"/>
+  <circle cx="444" cy="210" r="3.5" fill="#dc2626"/>
+  <g transform="translate(336, 210)">
+    <line x1="0" y1="0" x2="0" y2="26" stroke="#dc2626" stroke-width="2.5"/>
+    <rect x="-18" y="26" width="36" height="46" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.8"/>
+    <text x="0" y="45" text-anchor="middle" font-size="10" font-weight="700" fill="#92400e">470µF</text>
+    <text x="0" y="58" text-anchor="middle" font-size="9" fill="#b45309">≥ 10V</text>
+    <text x="-11" y="36" font-size="9" font-weight="700" fill="#dc2626">+</text>
+    <text x="-11" y="68" font-size="9" font-weight="700" fill="#334155">−</text>
+    <line x1="0" y1="72" x2="0" y2="162" stroke="#1e293b" stroke-width="2.5"/>
+    <circle cx="0" cy="0" r="3.5" fill="#dc2626"/>
+    <circle cx="0" cy="162" r="3.5" fill="#1e293b"/>
+  </g>
+
+  <!-- Servo Signal Wire -->
+  <path d="M 289 250 L 470 250 L 470 162 L 545 162" fill="none" stroke="#d97706" stroke-width="3"/>
+  <text x="415" y="130" font-size="10" font-weight="700" fill="#b45309">50Hz PWM (Track Barrier)</text>
+
+  <!-- WLED Data Wire with 330 Ohm Resistor -->
+  <path d="M 289 292 L 380 292" fill="none" stroke="#10b981" stroke-width="3"/>
+  <rect x="380" y="284" width="44" height="16" rx="4" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+  <text x="402" y="296" text-anchor="middle" font-size="9" font-weight="700" fill="#065f46">330Ω</text>
+  <path d="M 424 292 L 492 292 L 492 276 L 545 276" fill="none" stroke="#10b981" stroke-width="3"/>
+  <text x="474" y="269" font-size="9.5" font-weight="700" fill="#059669">DMA DIN</text>
+
+  <!-- Buzzer Wire -->
+  <path d="M 289 334 L 545 334" fill="none" stroke="#9333ea" stroke-width="2.5" stroke-dasharray="6 3"/>
+
+  <!-- Common GND Rail -->
+  <path d="M 289 372 L 514 372 L 514 186 L 545 186" fill="none" stroke="#1e293b" stroke-width="3"/>
+  <path d="M 514 300 L 545 300" fill="none" stroke="#1e293b" stroke-width="2.8"/>
+  <path d="M 514 372 L 545 372" fill="none" stroke="#1e293b" stroke-width="2.5" stroke-dasharray="6 3"/>
+  <circle cx="514" cy="300" r="3.5" fill="#1e293b"/>
+  <circle cx="514" cy="372" r="3.5" fill="#1e293b"/>
+
+  <!-- SG90 Servo Box -->
+  <g transform="translate(545, 102)">
+    <rect x="0" y="0" width="375" height="110" rx="10" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.8"/>
+    <text x="16" y="24" font-size="14" font-weight="700" fill="#92400e">SG90 Mini-Servo (Track-Closing Barrier Boom)</text>
+    <text x="16" y="43" font-size="11" fill="#475569">Red → 5V · Orange/Yellow → D5 (GPIO14) · Brown → GND</text>
+    <text x="16" y="62" font-size="10.5" font-weight="600" fill="#b45309">Closed (0°): lowers boom across rails to block trains</text>
+    <text x="16" y="80" font-size="10.5" font-weight="600" fill="#15803d">Open (+90°): lifts clear of track loading gauge · auto-detaches 1.3s</text>
+    <text x="16" y="98" font-size="10" fill="#64748b">Non-optimistic cover.schranke_1_barrier confirms after travel_ms</text>
+  </g>
+
+  <!-- 2x WS2812B WLED Track Signal Head Box -->
+  <g transform="translate(545, 224)">
+    <rect x="0" y="0" width="375" height="96" rx="10" fill="#fef2f2" stroke="#f43f5e" stroke-width="1.8"/>
+    <text x="16" y="23" font-size="14" font-weight="700" fill="#9f1239">2× WS2812B WLED Track Signal Lights</text>
+    <text x="16" y="42" font-size="11" fill="#475569">5V → 5V · GND → GND · DIN → RX (GPIO3) via 330Ω (DMA)</text>
+    <text x="16" y="61" font-size="10.5" font-weight="600" fill="#15803d">• Track Open: steady Green (LED 1) · Track Clear</text>
+    <text x="16" y="79" font-size="10.5" font-weight="600" fill="#be123c">• Track Closed: alternating Red flash + WLED Realtime UDP (21324)</text>
+  </g>
+
+  <!-- Optional Buzzer Box -->
+  <g transform="translate(545, 330)">
+    <rect x="0" y="0" width="375" height="62" rx="10" fill="#faf5ff" stroke="#a855f7" stroke-width="1.5" stroke-dasharray="5 3"/>
+    <text x="16" y="23" font-size="13" font-weight="700" fill="#6b21a8">Optional: Passive Piezo Buzzer (Warnglocke)</text>
+    <text x="16" y="42" font-size="11" fill="#475569">(+) → D7 (GPIO13) · (−) → GND · 1180 Hz warning chime on closing</text>
+  </g>
+
+  <!-- Bottom Safety Note -->
+  <rect x="46" y="408" width="874" height="32" rx="8" fill="#fef9c3" stroke="#eab308" stroke-width="1.2"/>
+  <text x="60" y="428" font-size="11" font-weight="600" fill="#854d0e">⚠️ Tip: Add a 470µF cap across 5V–GND so SG90 spikes never reboot the ESP8266! (Avoid D0/D3/D4/D8 · Use RX/GPIO3 DMA for WLED)</text>
+</svg>

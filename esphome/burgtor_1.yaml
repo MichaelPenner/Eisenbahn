@@ -1,0 +1,29 @@
+# =============================================================================
+# Burgtor #1 – Motorisiertes Fallgatter (ESP8266 + SG90 + 2× WS2812B Fackeln)
+# Drop-in Aufsatz für Burgtor_Druckdatei.stl (kein Neudruck der Burg nötig!)
+#
+# Erzeugt in Home Assistant:
+#   - cover.burgtor_1_gate             ("open" | "closed")
+#   - switch.burgtor_1_crossing        (ON = Tor ZU, OFF = Tor AUF -> Stellwerk!)
+#   - light.burgtor_1_wled_torches     (2× WS2812B Fackel-LEDs + Effekte!)
+#   - number.burgtor_1_open_position / closed_position <- Live-Endlagenjustage
+#   - switch.burgtor_1_horn_sound      (Mittelalter-Warnhorn an/aus)
+#
+# Im Stellwerk-Editor als Gleisschranke ("crossing") anlegen und eintragen:
+#   - HA Entity-ID:  cover.burgtor_1_gate  (oder switch.burgtor_1_crossing)
+#   - ESPHome URL:   http://burgtor-1.local
+# =============================================================================
+
+substitutions:
+  device_name: "burgtor-1"         # -> HA Entity: cover.burgtor_1_gate
+  friendly_name: "Burgtor #1"
+  esp8266_board: "d1_mini"         # "d1_mini" (Wemos D1 Mini) oder "nodemcuv2"
+  pin_servo_1: "D5"                # GPIO14 -> SG90/MG90S Servo (50 Hz PWM)
+  pin_wled_data: "GPIO3"           # RX     -> 2× WS2812B Fackeln DIN über 330Ω (DMA!)
+  wled_num_leds: "2"               # LED 0 = Fackel Links, LED 1 = Fackel Rechts
+  pin_buzzer: "D7"                 # GPIO13 -> optionaler Passiv-Buzzer
+  open_pos_default: "92"           # Oben (Unterkante Fallgatter Z = 78.85 mm, unsichtbar <= 125 mm)
+  closed_pos_default: "-92"        # Unten (Unterkante Fallgatter Z = 24.50 mm)
+
+packages:
+  burgtor_base: !include common/burgtor_base.yaml

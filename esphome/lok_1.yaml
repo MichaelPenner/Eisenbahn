@@ -1,0 +1,21 @@
+# =============================================================================
+# Lok #1 ("Dampflok #1") – Konfiguration für Seeed Studio XIAO ESP32-C6
+# Hardware: HW-627 (DRV8833), XFW-ETLIVE RC522 Mini (SPI), MAX98357A (I2S),
+#           Seeed Grove Water Atomization v1.0 (EN direkt auf GPIO7),
+#           3× WS2812B LEDs (2x Front + 1x Kabinenfeuer), 18650 + TP4056 + 3× Pogo Pins
+#
+# Für weitere Loks einfach kopieren (z. B. lok_2.yaml) und
+# device_name + friendly_name anpassen!
+# =============================================================================
+
+substitutions:
+  device_name: "lok-1"              # Bindestrich im Hostname -> HA Entities: *_lok_1_*
+  friendly_name: "Dampflok #1"
+  charger_rfid_uid: "04:11:A1:01"   # UID deiner physischen Lade-Tankstelle
+  ws2812_num_leds: "3"              # 2 oder 3 WS2812 LEDs in dieser Lok
+  battery_divider_factor: "2.0"     # 100kΩ + 100kΩ Spannungsteiler (ggf. feinjustieren)
+  battery_cutoff_enabled: "true"    # Aktiv: Tiefentladeschutz (< 3.20V) über D0-Spannungsteiler
+  speaker_gain: "60"                # MAX98357A Standard-Lautstärke (0–100)
+
+packages:
+  train_base: !include common/train_base.yaml

@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 420" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="940" height="420" rx="14" fill="#f8fafc"/>
+  <rect x="14" y="14" width="912" height="392" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <text x="36" y="48" font-size="20" font-weight="700" fill="#0f172a">Motorized Track Switch (Weiche) – ESP8266 + SG90 + WLED Wiring</text>
+  <text x="36" y="68" font-size="12" fill="#475569">Controller: ESP8266 (Wemos D1 Mini / NodeMCU · esphome/weiche_1.yaml) · Confirmed Feedback &amp; DMA WLED Signal Mast</text>
+
+  <!-- ESP8266 Wemos D1 Mini / NodeMCU -->
+  <g transform="translate(48, 102)">
+    <rect x="0" y="0" width="236" height="248" rx="12" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
+    <rect x="73" y="-10" width="90" height="20" rx="4" fill="#94a3b8" stroke="#475569"/>
+    <text x="118" y="4" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">Micro-USB (5V)</text>
+    <text x="118" y="40" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">ESP8266</text>
+    <text x="118" y="58" text-anchor="middle" font-size="11" fill="#38bdf8">Wemos D1 Mini / NodeMCU</text>
+    <text x="118" y="74" text-anchor="middle" font-size="10" fill="#94a3b8">weiche_1.yaml</text>
+
+    <circle cx="236" cy="104" r="6.5" fill="#ef4444" stroke="#0f172a" stroke-width="1.5"/>
+    <text x="220" y="108" text-anchor="end" font-size="12" font-weight="700" fill="#fca5a5">5V (VIN)</text>
+
+    <circle cx="236" cy="144" r="6.5" fill="#f59e0b" stroke="#0f172a" stroke-width="1.5"/>
+    <text x="220" y="148" text-anchor="end" font-size="12" font-weight="700" fill="#fde68a">D5 (GPIO14)</text>
+
+    <circle cx="236" cy="184" r="6.5" fill="#10b981" stroke="#0f172a" stroke-width="1.5"/>
+    <text x="220" y="188" text-anchor="end" font-size="12" font-weight="700" fill="#6ee7b7">RX (GPIO3 · DMA)</text>
+
+    <circle cx="236" cy="224" r="6.5" fill="#64748b" stroke="#0f172a" stroke-width="1.5"/>
+    <text x="220" y="228" text-anchor="end" font-size="12" font-weight="700" fill="#cbd5e1">GND</text>
+  </g>
+
+  <!-- 5V Rail -->
+  <path d="M 291 206 L 446 206 L 446 138 L 525 138" fill="none" stroke="#dc2626" stroke-width="3"/>
+  <path d="M 446 206 L 446 266 L 525 266" fill="none" stroke="#dc2626" stroke-width="2.6"/>
+  <circle cx="446" cy="206" r="3.5" fill="#dc2626"/>
+  <text x="392" y="198" text-anchor="middle" font-size="10" font-weight="700" fill="#dc2626">5V → Servo + WLED</text>
+
+  <!-- 470uF Brownout Protection Capacitor -->
+  <g transform="translate(336, 206)">
+    <circle cx="0" cy="0" r="3.5" fill="#dc2626"/>
+    <line x1="0" y1="0" x2="0" y2="26" stroke="#dc2626" stroke-width="2.2"/>
+    <rect x="-18" y="26" width="36" height="44" rx="5" fill="#fef3c7" stroke="#d97706" stroke-width="1.6"/>
+    <text x="0" y="45" text-anchor="middle" font-size="9.5" font-weight="700" fill="#92400e">470µF</text>
+    <text x="0" y="57" text-anchor="middle" font-size="8.5" fill="#b45309">≥ 10V</text>
+    <text x="-11" y="36" font-size="9" font-weight="700" fill="#dc2626">+</text>
+    <text x="-11" y="66" font-size="9" font-weight="700" fill="#334155">−</text>
+    <line x1="0" y1="70" x2="0" y2="120" stroke="#1e293b" stroke-width="2.2"/>
+    <circle cx="0" cy="120" r="3.5" fill="#1e293b"/>
+  </g>
+
+  <!-- Servo PWM Wire -->
+  <path d="M 291 246 L 470 246 L 470 162 L 525 162" fill="none" stroke="#d97706" stroke-width="3"/>
+  <text x="412" y="130" text-anchor="middle" font-size="10" font-weight="700" fill="#b45309">50Hz PWM → Orange/Yellow</text>
+
+  <!-- WLED Data Wire with 330 Ohm Resistor -->
+  <path d="M 291 286 L 372 286" fill="none" stroke="#10b981" stroke-width="3"/>
+  <rect x="372" y="278" width="44" height="16" rx="4" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+  <text x="394" y="290" text-anchor="middle" font-size="9" font-weight="700" fill="#065f46">330Ω</text>
+  <path d="M 416 286 L 525 286" fill="none" stroke="#10b981" stroke-width="3"/>
+  <text x="470" y="278" text-anchor="middle" font-size="9.5" font-weight="700" fill="#059669">DMA DIN</text>
+
+  <!-- Common GND Rail -->
+  <path d="M 291 326 L 494 326 L 494 186 L 525 186" fill="none" stroke="#1e293b" stroke-width="3"/>
+  <path d="M 494 306 L 525 306" fill="none" stroke="#1e293b" stroke-width="2.8"/>
+  <circle cx="494" cy="306" r="3.5" fill="#1e293b"/>
+
+  <!-- SG90 Servo Box -->
+  <g transform="translate(525, 102)">
+    <rect x="0" y="0" width="375" height="122" rx="10" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.8"/>
+    <text x="16" y="25" font-size="14.5" font-weight="700" fill="#92400e">SG90 Mini-Servo (Under-Track Scotch-Yoke)</text>
+    <text x="16" y="45" font-size="11" fill="#475569">• Red (VCC) → 5V  ·  Brown → GND</text>
+    <text x="16" y="63" font-size="11" fill="#475569">• Orange/Yellow (SIG) → D5 (GPIO14 · 50Hz PWM)</text>
+    <text x="16" y="84" font-size="10.5" font-weight="600" fill="#15803d">✓ Non-optimistic state: waits 400ms settle before confirming!</text>
+    <text x="16" y="103" font-size="10.5" fill="#b45309">• Auto-detaches PWM after 650ms · Straight/Diverge tunable in HA.</text>
+  </g>
+
+  <!-- WLED 2x WS2812B Signal Mast Box -->
+  <g transform="translate(525, 238)">
+    <rect x="0" y="0" width="375" height="114" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="1.8"/>
+    <text x="16" y="24" font-size="14.5" font-weight="700" fill="#065f46">2× WS2812B WLED Railway Signal Mast</text>
+    <text x="16" y="44" font-size="11" fill="#475569">• 5V → 5V  ·  GND → GND  ·  DIN → RX (GPIO3) via 330Ω</text>
+    <text x="16" y="63" font-size="11" fill="#047857">• LED 0 (Bottom): Green on Straight (Hp1) &amp; Diverge (Hp2)</text>
+    <text x="16" y="81" font-size="11" fill="#b45309">• LED 1 (Top): Amber on Diverge (Hp2) · Cyan pulse while moving</text>
+    <text x="16" y="99" font-size="10.5" font-weight="600" fill="#0f766e">• Uses ESP8266_DMA + WLED Realtime UDP (Port 21324)!</text>
+  </g>
+
+  <!-- Bottom Tip -->
+  <rect x="48" y="366" width="852" height="24" rx="6" fill="#f0fdf4" stroke="#86efac"/>
+  <text x="474" y="382" text-anchor="middle" font-size="10.5" font-weight="600" fill="#166534">
+    Entities: select.weiche_1_branch ("straight" | "diverge") · light.weiche_1_wled_signal · Add a 470µF cap across 5V–GND!
+  </text>
+</svg>

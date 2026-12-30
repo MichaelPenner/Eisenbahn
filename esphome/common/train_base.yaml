@@ -1,0 +1,1823 @@
+# =============================================================================
+# Smart Railway Control Center – Universal Train Base Firmware (ESPHome)
+# Hardware: Seeed Studio XIAO ESP32-C6 (11 Edge-Pins + 2 Back-Pads = 13 GPIOs)
+#
+# Standard-Pinbelegung (XIAO ESP32-C6 – KOMPLETT OHNE STRAPPING-PINS!):
+#   Edge-Pins (Vorderseite):
+#     D0   (GPIO0)  -> 18650 Akku-Spannung über Spannungsteiler (10kΩ / 10kΩ)
+#     D1   (GPIO1)  -> 5V-Ladeerkennung (über Spannungsteiler 10kΩ / 10kΩ)
+#     D2   (GPIO2)  -> HW-627 (DRV8833) IN1 (Motor PWM Vorwärts; EEP auf 3.3V!)
+#     D3   (GPIO21) -> HW-627 (DRV8833) IN2 (Motor PWM Rückwärts)
+#     D4   (GPIO22) -> MAX98357A I2S BCLK (Bit Clock)
+#     D5   (GPIO23) -> MAX98357A I2S LRC  (Left/Right Word Select)
+#     D6   (GPIO16) -> MAX98357A I2S DIN  (Audio Data In)
+#     D7   (GPIO17) -> XFW-ETLIVE RC522 Mini SDA / CS (SPI Chip Select)
+#     D8   (GPIO19) -> XFW-ETLIVE RC522 Mini SCK  (Hardware SPI Clock)
+#     D9   (GPIO20) -> XFW-ETLIVE RC522 Mini MISO (Hardware SPI MISO)
+#     D10  (GPIO18) -> XFW-ETLIVE RC522 Mini MOSI (Hardware SPI MOSI)
+#   Back-Pads (Unterseite, KEINE Strapping-Pins!):
+#     MTCK (GPIO6)  -> WS2812 LED-Datenleitung (3 LEDs: 0 & 1 = Frontscheinwerfer, 2 = Kabinen-/Feuerbüchsenlicht)
+#     MTDO (GPIO7)  -> Seeed Grove Water Atomization v1.0 EN (oder AK-204 über N-MOSFET Low-Side)
+#
+# Features:
+#   - Getrennte WS2812 Partition-Lichter auf einem Datenpin (GPIO6):
+#       * Frontscheinwerfer (LED 0 & 1): Warmes Fahrlicht, Fernlicht, Frontblinker,
+#         Doppelblitz, Warnblinker, Blaulicht (nur vorne!), Regenbogen + Hup-Lichthupe
+#       * Kabinenlicht (LED 2): Kesselfeuer (flackernde Feuerbüchse + knisternder Ofen-Sound
+#         + pulsierender Schornstein-Dampf!), Warmes Kabinenlicht, Gedimmtes Nachtlicht, Glühende Kohle
+#   - Echtzeit 16-Bit I2S PCM-Synthesizer über MAX98357A (kein SD-Speicher nötig):
+#     3-Klang Dampfpfeife, 2-Klang Signalhorn, Bahnhofsglocke, Doppelpfiff,
+#     geschwindigkeitsabhängiges Tschuff-Tschuff-Fahrgeräusch, Brems-Dampfablass
+#     & knisterndes Kesselfeuer / Ofen-Geräusch!
+#   - Verdampfer-Synchronisation (sync): pulsiert synchron zu Fahrt, Chug-Takt,
+#     Brems-Zischen, Dampfpfeife und Kesselfeuer-Heizen!
+# =============================================================================
+
+substitutions:
+  device_name: "lok-1"             # Bindestrich im Hostname -> HA erzeugt automatisch lok_2_* Entities!
+  friendly_name: "Lok"
+  charger_rfid_uid: "04:11:A1:01"
+  hub_url: "http://eisenbahn.local" # Hub-Push Ziel (alternativ feste IP, z.B. http://192.168.178.50)
+  ws2812_num_leds: "3"             # Max. 2–3 WS2812 LEDs (0 & 1 = Frontscheinwerfer, 2 = Kabine/Kessel)
+  battery_divider_factor: "2.0"    # Bei 100kΩ + 100kΩ Spannungsteiler = 2.0
+  battery_cutoff_enabled: "true"   # Aktiv: Tiefentladeschutz (< 3.20V) über D0-Spannungsteiler
+  speaker_gain: "60"               # Standard-Lautstärke für MAX98357A PCM-Audio (0–100)
+  pin_battery_adc: "GPIO0"         # D0 (ADC1_CH0)
+  pin_charging_sense: "GPIO1"      # D1
+  pin_motor_in1: "GPIO2"           # D2 -> HW-627 IN1
+  pin_motor_in2: "GPIO21"          # D3 -> HW-627 IN2
+  motor_slow_decay: "true"         # DRV8833 Slow Decay (INx=HIGH + invertiertes PWM) -> mehr Drehmoment bei niedrigem Tempo & Bergab-Bremse
+  motor_kickstart_pct: "80"        # Anfahr-Kick aus dem Stand (80% PWM zum Losbrechen, 0 = aus)
+  motor_kickstart_ms: "50"         # Dauer des Anfahr-Kicks in ms (0 = deaktiviert)
+  motor_pwm_freq_low_hz: "250"     # Niedrige PWM-Frequenz bei <= 50% (mehr Durchzug & Losbrechmoment)
+  motor_pwm_freq_high_hz: "1000"   # Sanfte PWM-Frequenz bei > 50%
+  pin_i2s_bclk: "GPIO22"           # D4 -> MAX98357A BCLK
+  pin_i2s_lrclk: "GPIO23"          # D5 -> MAX98357A LRC
+  pin_i2s_dout: "GPIO16"           # D6 -> MAX98357A DIN
+  pin_rfid_cs: "GPIO17"            # D7 -> XFW-ETLIVE RC522 SDA/CS
+  pin_spi_clk: "GPIO19"            # D8 -> XFW-ETLIVE RC522 SCK
+  pin_spi_miso: "GPIO20"           # D9 -> XFW-ETLIVE RC522 MISO
+  pin_spi_mosi: "GPIO18"           # D10 -> XFW-ETLIVE RC522 MOSI
+  pin_ws2812: "GPIO6"              # Back-Pad MTCK (kein Strapping-Pin!)
+  pin_steam: "GPIO7"               # Back-Pad MTDO (kein Strapping-Pin!)
+
+esphome:
+  name: ${device_name}
+  friendly_name: ${friendly_name}
+  name_add_mac_suffix: false
+  includes:
+    - common/espnow_pair.h
+  on_boot:
+    priority: 600
+    then:
+      # Sicherheit beim Einschalten: Motor & Verdampfer garantiert AUS
+      - output.turn_off: motor_fwd_pwm
+      - output.turn_off: motor_rev_pwm
+      - output.turn_off: steam_output
+      - lambda: |-
+          SrPairClient::instance().loadNvs();
+
+esp32:
+  variant: esp32c6
+  framework:
+    type: esp-idf
+
+logger:
+  level: INFO
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+ota:
+  # 1) Drahtloses OTA direkt über ESPHome CLI / Home Assistant ESPHome Dashboard
+  - platform: esphome
+    password: !secret ota_password
+    on_begin:
+      then:
+        # Sicherheit: Motor, Sound, Verdampfer & Deep-Sleep sofort stoppen, bevor OTA startet!
+        - switch.turn_off: deep_sleep_enabled
+        - script.stop: go_to_deep_sleep
+        - output.turn_off: motor_fwd_pwm
+        - output.turn_off: motor_rev_pwm
+        - output.turn_off: steam_output
+        - script.stop: steam_loop
+        - script.stop: chug_loop
+        - script.stop: fire_crackle_loop
+        - script.stop: play_horn
+  # 2) Zusätzlich Browser-OTA direkt über http://<lok-ip>/ (Firmware-.bin hochladen)
+  - platform: web_server
+
+# Automatischer Schutz gegen Boot-Loops: fällt bei Fehlern in den reinen OTA-Safe-Mode zurück
+safe_mode:
+  boot_is_good_after: 1min
+  num_attempts: 5
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  fast_connect: true
+  power_save_mode: none     # Verhindert WLAN-Abbrüche während OTA-Updates
+  on_connect:
+    then:
+      - script.execute: check_hub_after_timer_wake
+  ap:
+    ssid: "${device_name}-fallback"
+    password: !secret fallback_ap_password
+
+# Ermöglicht WLAN-Änderung über den Fallback-Hotspot ohne Gehäuse zu öffnen
+captive_portal:
+
+# Lokaler Webserver für den "ESPHome Direkt"-Modus der Web-App (REST + EventSource + Browser-OTA)
+web_server:
+  port: 80
+  version: 3
+  local: true
+
+# Nicht-blockierender Instant-Push an den autarken Ladegleis-Hub (kein Home Assistant nötig!)
+http_request:
+  timeout: 1500ms
+  watchdog_timeout: 10s
+  verify_ssl: false
+  useragent: "SmartTrain-ESPHome/1.2"
+
+interval:
+  - interval: 25ms
+    then:
+      - lambda: |-
+          SrPairClient::instance().pollRailPin(atoi("${pin_charging_sense}" + 4), "${device_name}");
+  - interval: 15s
+    then:
+      - script.execute:
+          id: push_hub_event
+          event_type: "telemetry"
+          rfid_str: ""
+
+# =============================================================================
+# Interne Zustands-Variablen für Audio / Dampf / Licht-Synchronisation
+# =============================================================================
+globals:
+  - id: audio_busy
+    type: bool
+    restore_value: no
+    initial_value: 'false'
+  - id: was_moving_prev
+    type: bool
+    restore_value: no
+    initial_value: 'false'
+  - id: motor_pwm_freq_hz
+    type: int
+    restore_value: no
+    initial_value: '${motor_pwm_freq_low_hz}'
+  - id: motor_want_freq_hz
+    type: int
+    restore_value: no
+    initial_value: '${motor_pwm_freq_low_hz}'
+  - id: motor_target_duty
+    type: float
+    restore_value: no
+    initial_value: '0.0f'
+  - id: motor_target_dir
+    type: int
+    restore_value: no
+    initial_value: '0'
+  - id: motor_kick_until_ms
+    type: uint32_t
+    restore_value: no
+    initial_value: '0'
+  - id: chug_beat_idx
+    type: int
+    restore_value: no
+    initial_value: '0'
+  - id: horn_flash_until_ms
+    type: uint32_t
+    restore_value: no
+    initial_value: '0'
+  - id: steam_pat_active_until_ms
+    type: uint32_t
+    restore_value: no
+    initial_value: '0'
+  - id: steam_p1_start_ms
+    type: uint32_t
+    restore_value: no
+    initial_value: '0'
+  - id: steam_p1_end_ms
+    type: uint32_t
+    restore_value: no
+    initial_value: '0'
+  - id: steam_p2_start_ms
+    type: uint32_t
+    restore_value: no
+    initial_value: '0'
+  - id: steam_p2_end_ms
+    type: uint32_t
+    restore_value: no
+    initial_value: '0'
+  - id: sync_steam_next_toggle_ms
+    type: uint32_t
+    restore_value: no
+    initial_value: '0'
+  - id: sync_steam_phase_on
+    type: bool
+    restore_value: no
+    initial_value: 'false'
+  - id: cabin_fire_active
+    type: bool
+    restore_value: no
+    initial_value: 'false'
+  - id: fire_flare_until_ms
+    type: uint32_t
+    restore_value: no
+    initial_value: '0'
+  - id: pcm_pos
+    type: int
+    restore_value: no
+    initial_value: '0'
+  - id: pcm_ticks
+    type: int
+    restore_value: no
+    initial_value: '0'
+  - id: pcm_reset
+    type: bool
+    restore_value: no
+    initial_value: 'true'
+  - id: pcm_done
+    type: bool
+    restore_value: no
+    initial_value: 'true'
+
+# =============================================================================
+# SPI & XFW-ETLIVE RC522 Mini RFID/NFC Reader (NTAG213-Sticker unter Schienen)
+# =============================================================================
+spi:
+  clk_pin: ${pin_spi_clk}
+  miso_pin: ${pin_spi_miso}
+  mosi_pin: ${pin_spi_mosi}
+
+rc522_spi:
+  id: rfid_reader
+  cs_pin: ${pin_rfid_cs}
+  # reset_pin bewusst weggelassen -> RC522 RST direkt auf 3.3V legen (spart 1 GPIO)
+  update_interval: 150ms
+  on_tag:
+    then:
+      - lambda: |-
+          // Format UID in Großbuchstaben mit Doppelpunkt (z. B. 04:A2:1F:89)
+          std::string formatted = x;
+          for (auto &c : formatted) {
+            if (c == '-') c = ':';
+            c = toupper(c);
+          }
+          id(rfid_uid).publish_state(formatted);
+
+          // Lokales "Zur Tankstelle fahren"-Andocken:
+          // Da RC522 (Y=-54) und Pogo-Pins (Y=-14) ~40mm versetzt sind:
+          //   - Wenn bereits 5V anliegt -> sofort stoppen!
+          //   - Sonst auf Kriechtempo (30%) abbremsen, damit Pogo-Pins sauber auf
+          //     die Kupferstreifen gleiten; Timeout stoppt als Fallback nach 2.5s.
+          if (id(return_to_charge).state && formatted == SrPairClient::instance().chargerUid("${charger_rfid_uid}")) {
+            if (id(is_charging).state) {
+              id(charger_dock_timeout).stop();
+              id(speed).publish_state(0);
+              id(direction).publish_state("stop");
+              id(return_to_charge).publish_state(false);
+              id(apply_motor).execute();
+            } else {
+              if (id(speed).state > 30.0f) {
+                id(speed).publish_state(30.0f);
+                id(apply_motor).execute();
+              }
+              id(charger_dock_timeout).execute();
+            }
+          }
+      - script.execute:
+          id: push_hub_event
+          event_type: "rfid"
+          rfid_str: !lambda "return id(rfid_uid).state;"
+
+text_sensor:
+  - platform: template
+    id: rfid_uid
+    name: "RFID UID"
+    icon: "mdi:nfc"
+
+# =============================================================================
+# I2S Audio & MAX98357A 3W Class-D Verstärker (Cavity-Lautsprecher)
+# =============================================================================
+i2s_audio:
+  id: i2s_audio_bus
+  i2s_bclk_pin: ${pin_i2s_bclk}
+  i2s_lrclk_pin: ${pin_i2s_lrclk}
+
+speaker:
+  - platform: i2s_audio
+    id: train_speaker
+    i2s_audio_id: i2s_audio_bus
+    dac_type: external
+    i2s_dout_pin: ${pin_i2s_dout}
+    channel: mono
+    sample_rate: 16000
+    bits_per_sample: 16bit
+    buffer_duration: 300ms
+    timeout: 1500ms
+
+# =============================================================================
+# HW-627 (DRV8833) Motortreiber & Seeed Grove Water Atomization v1.0 (EN direkt)
+# =============================================================================
+output:
+  - platform: ledc
+    id: motor_fwd_pwm
+    pin: ${pin_motor_in1}
+    channel: 0
+    frequency: ${motor_pwm_freq_low_hz}Hz
+
+  - platform: ledc
+    id: motor_rev_pwm
+    pin: ${pin_motor_in2}
+    channel: 1
+    frequency: ${motor_pwm_freq_low_hz}Hz
+
+  - platform: gpio
+    id: steam_output
+    pin: ${pin_steam}
+
+# =============================================================================
+# Zentrale Steuer-, Audio- & Verdampfer-Synchronisations-Skripte
+# =============================================================================
+script:
+  # Fallback-Stopp beim Andocken an die Ladeschiene (falls 5V-Schiene aus/gestört ist)
+  - id: charger_dock_timeout
+    mode: restart
+    then:
+      - delay: 2500ms
+      - lambda: |-
+          if (id(return_to_charge).state && !id(is_charging).state) {
+            id(speed).publish_state(0);
+            id(direction).publish_state("stop");
+            id(return_to_charge).publish_state(false);
+            id(apply_motor).execute();
+          }
+
+  # Hilfsskript: Instant-Push an den autarken Ladegleis-Hub (bei aktivem WLAN)
+  - id: push_hub_event
+    mode: queued
+    max_runs: 3
+    parameters:
+      event_type: string
+      rfid_str: string
+    then:
+      - if:
+          condition:
+            and:
+              - wifi.connected:
+              - lambda: 'return !SrPairClient::instance().resolvedHubUrl("${hub_url}").empty();'
+          then:
+            - http_request.post:
+                url: !lambda |-
+                  return SrPairClient::instance().resolvedHubUrl("${hub_url}") + "/api/device/event";
+                request_headers:
+                  Content-Type: "application/json"
+                body: !lambda |-
+                  char buf[224];
+                  float v = isnan(id(battery_voltage).state) ? 3.90f : id(battery_voltage).state;
+                  int spd = isnan(id(speed).state) ? 0 : (int)roundf(id(speed).state);
+                  const char* dir = id(direction).has_state() ? id(direction).current_option().c_str() : "stop";
+                  const char* dev = SrPairClient::instance().deviceId("${device_name}");
+                  snprintf(buf, sizeof(buf),
+                    "{\"device\":\"%s\",\"type\":\"%s\",\"uid\":\"%s\",\"voltage\":%.3f,\"charging\":%s,\"speed\":%d,\"direction\":\"%s\"}",
+                    dev, event_type.c_str(), rfid_str.c_str(), v,
+                    id(is_charging).state ? "true" : "false", spd, dir);
+                  return std::string(buf);
+
+  # Tiefschlaf-Check-in nach Timer-Wakeup: fragt den Hub direkt ob Weiterschlafen gewünscht ist
+  - id: check_hub_after_timer_wake
+    mode: single
+    then:
+      - lambda: |-
+          // Nur nach Timer-Wakeup automatisch zurückschlafen; Rail-Wakeup (EXT1 GPIO1) bleibt wach!
+          if (esp_sleep_get_wakeup_cause() != ESP_SLEEP_WAKEUP_TIMER) {
+            return;
+          }
+          if (!id(deep_sleep_enabled).state || id(is_charging).state) {
+            return;
+          }
+      - if:
+          condition:
+            lambda: |-
+              return esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_TIMER &&
+                     id(deep_sleep_enabled).state && !id(is_charging).state &&
+                     !SrPairClient::instance().resolvedHubUrl("${hub_url}").empty();
+          then:
+            - delay: 250ms
+            - http_request.post:
+                url: !lambda |-
+                  return SrPairClient::instance().resolvedHubUrl("${hub_url}") + "/api/device/event";
+                request_headers:
+                  Content-Type: "application/json"
+                capture_response: true
+                body: !lambda |-
+                  char buf[192];
+                  float v = isnan(id(battery_voltage).state) ? 3.90f : id(battery_voltage).state;
+                  const char* dev = SrPairClient::instance().deviceId("${device_name}");
+                  snprintf(buf, sizeof(buf),
+                    "{\"device\":\"%s\",\"type\":\"wakeup\",\"voltage\":%.3f,\"charging\":%s,\"speed\":0,\"direction\":\"stop\"}",
+                    dev, v, id(is_charging).state ? "true" : "false");
+                  return std::string(buf);
+                on_response:
+                  then:
+                    - lambda: |-
+                        if (!id(deep_sleep_enabled).state || id(is_charging).state) return;
+                        if (response->status_code == 200 && body.find("\"sleep\":true") != std::string::npos) {
+                          size_t pos = body.find("\"sleepSec\":");
+                          if (pos != std::string::npos) {
+                            int sec = atoi(body.c_str() + pos + 11);
+                            if (sec >= 10 && sec <= 600) {
+                              id(sleep_duration_s).publish_state((float)sec);
+                            }
+                          }
+                          id(go_to_deep_sleep).execute();
+                        }
+
+  # Zug-Deep-Sleep: RC522 per SPI in Soft-Power-Down (<10 µA) + ESP32-C6 Deep Sleep (~15 µA)
+  # Wakeup: (1) Timer nach sleep_duration_s, (2) Sofort-Wake über D1/GPIO1 (5V-Ladeschiene!)
+  - id: go_to_deep_sleep
+    mode: single
+    then:
+      - lambda: |-
+          if (!id(deep_sleep_enabled).state) {
+            ESP_LOGI("sleep", "Deep Sleep deaktiviert – bleibe wach.");
+            return;
+          }
+          if (id(is_charging).state) {
+            ESP_LOGI("sleep", "Zug lädt gerade – kein Deep Sleep.");
+            return;
+          }
+          ESP_LOGI("sleep", "Bereite Deep Sleep vor (RC522 PowerDown + ESP32-C6 Deep Sleep)...");
+      - if:
+          condition:
+            lambda: 'return id(deep_sleep_enabled).state && !id(is_charging).state;'
+          then:
+            - number.set:
+                id: speed
+                value: 0
+            - select.set:
+                id: direction
+                option: "stop"
+            - script.stop: steam_loop
+            - script.stop: chug_loop
+            - script.stop: fire_crackle_loop
+            - script.stop: play_horn
+            - output.turn_off: motor_fwd_pwm
+            - output.turn_off: motor_rev_pwm
+            - output.turn_off: steam_output
+            - light.turn_off: ws2812
+            - light.turn_off: cabin_light
+            - delay: 150ms
+            - lambda: |-
+                // 1) RC522 per SPI Soft-Power-Down abschalten (<10 µA)
+
+                auto spi_write_reg = [](uint8_t reg, uint8_t val) {
+                  gpio_num_t cs = static_cast<gpio_num_t>(atoi("${pin_rfid_cs}" + 4));
+                  gpio_num_t sck = static_cast<gpio_num_t>(atoi("${pin_spi_clk}" + 4));
+                  gpio_num_t mosi = static_cast<gpio_num_t>(atoi("${pin_spi_mosi}" + 4));
+                  gpio_set_direction(cs, GPIO_MODE_OUTPUT);
+                  gpio_set_direction(sck, GPIO_MODE_OUTPUT);
+                  gpio_set_direction(mosi, GPIO_MODE_OUTPUT);
+                  gpio_set_level(sck, 0);
+                  gpio_set_level(cs, 0);
+                  uint8_t bytes[2] = {(uint8_t)((reg << 1) & 0x7E), val};
+                  for (int bi = 0; bi < 2; bi++) {
+                    for (int bit = 7; bit >= 0; bit--) {
+                      gpio_set_level(mosi, (bytes[bi] >> bit) & 1);
+                      ets_delay_us(2);
+                      gpio_set_level(sck, 1);
+                      ets_delay_us(2);
+                      gpio_set_level(sck, 0);
+                    }
+                  }
+                  ets_delay_us(2);
+                  gpio_set_level(cs, 1);
+                };
+                spi_write_reg(0x14, 0x00); // TxControlReg: RF-Antenne AUS
+                spi_write_reg(0x01, 0x10); // CommandReg: PowerDown-Bit = 1
+
+                // 2) Wakeup-Quellen konfigurieren: Timer + Sofort-Wake über D1/GPIO1 (5V-Ladeschiene)
+                float raw_sec = id(sleep_duration_s).state;
+                uint64_t sleep_s = (uint64_t)std::max(10.0f, std::min(600.0f, isnan(raw_sec) ? 30.0f : raw_sec));
+                esp_sleep_enable_timer_wakeup(sleep_s * 1000000ULL);
+                uint64_t chg_pin = (uint64_t)atoi("${pin_charging_sense}" + 4);
+                esp_sleep_enable_ext1_wakeup(1ULL << chg_pin, ESP_EXT1_WAKEUP_ANY_HIGH);
+
+                ESP_LOGI("sleep", "Schlafe für %llu s (Wake: Timer oder 5V auf GPIO1)", (unsigned long long)sleep_s);
+                delay(40);
+                esp_deep_sleep_start();
+
+  # Hilfsskript: Verdampfer-Ausgang schalten & Live-Sensor aktualisieren
+  - id: set_steam_pin
+    mode: restart
+    parameters:
+      active: bool
+    then:
+      - lambda: |-
+          if (active) {
+            id(steam_output).turn_on();
+          } else {
+            id(steam_output).turn_off();
+          }
+          if (!id(steam_active).has_state() || id(steam_active).state != active) {
+            id(steam_active).publish_state(active);
+          }
+
+  # Motor-Steuerlogik (DRV8833 Slow Decay + Anfahr-Kick + adaptive PWM-Frequenz + Tiefentladeschutz < 3.20V + Brems-Dampfablass!)
+  - id: apply_motor
+    mode: restart
+    then:
+      - lambda: |-
+          float spd = id(speed).state;
+          std::string dir = id(direction).has_state() ? std::string(id(direction).current_option()) : "stop";
+          float bat = id(battery_voltage).state;
+
+          // Lokaler Zug-Freigabeschalter (AUS = Zug fährt niemals, auch nicht bei Automatik)
+          if (!id(train_enabled).state) {
+            spd = 0;
+            dir = "stop";
+          }
+
+          // 18650 Tiefentladeschutz: Motor sperren unter 3.20V (nur wenn Spannungsteiler aktiv & plausibel >= 2.50V)
+          if (${battery_cutoff_enabled} && !isnan(bat) && bat >= 2.50f && bat < 3.20f) {
+            spd = 0;
+          }
+
+          float duty = std::max(0.0f, std::min(1.0f, spd / 100.0f));
+          bool now_moving = (duty > 0.01f && (dir == "forward" || dir == "reverse"));
+          bool stopped_now = id(was_moving_prev) && !now_moving;
+          int new_dir = !now_moving ? 0 : (dir == "forward" ? 1 : -1);
+          bool starting_or_reversing = now_moving && (!id(was_moving_prev) || (id(motor_target_dir) != 0 && id(motor_target_dir) != new_dir));
+          float kick_duty = std::max(0.0f, std::min(1.0f, (float)(${motor_kickstart_pct}) / 100.0f));
+          id(was_moving_prev) = now_moving;
+
+          if (!now_moving) {
+            id(motor_kick_until_ms) = 0;
+            id(motor_target_duty) = 0.0f;
+            id(motor_target_dir) = 0;
+            // Coast (LOW/LOW) beim Anhalten: sicher beim Schieben von Hand & kein Ruhestrom
+            id(motor_fwd_pwm).set_level(0.0f);
+            id(motor_rev_pwm).set_level(0.0f);
+            id(is_moving).publish_state(false);
+            id(running).publish_state(false);
+            ESP_LOGI("motor", "apply_motor: dir=%s speed=%.0f%% duty=%.2f slow_decay=%s bat=%.2fV",
+                     dir.c_str(), spd, duty, ${motor_slow_decay} ? "true" : "false", bat);
+
+            // Realistischer Brems-Dampfablass beim Anhalten!
+            if (stopped_now) {
+              std::string sm = id(steam_mode).has_state() ? std::string(id(steam_mode).current_option()) : "off";
+              if (sm == "sync") {
+                uint32_t now = millis();
+                id(steam_p1_start_ms) = now;
+                id(steam_p1_end_ms) = now + 650;
+                id(steam_p2_start_ms) = 0;
+                id(steam_p2_end_ms) = 0;
+                id(steam_pat_active_until_ms) = now + 700;
+                if (!id(steam_loop).is_running()) {
+                  id(steam_loop).execute();
+                }
+              }
+              if (id(driving_sound).state && !id(audio_busy)) {
+                id(play_brake_hiss).execute();
+              }
+            }
+          } else {
+            if (starting_or_reversing && (${motor_kickstart_ms} > 0) && (duty < kick_duty)) {
+              id(motor_kick_until_ms) = millis() + (uint32_t)(${motor_kickstart_ms});
+            } else if (duty >= kick_duty) {
+              id(motor_kick_until_ms) = 0;
+            }
+            id(motor_target_duty) = duty;
+            id(motor_target_dir) = new_dir;
+            id(motor_want_freq_hz) = (spd <= 50.0f) ? ${motor_pwm_freq_low_hz} : ${motor_pwm_freq_high_hz};
+            ESP_LOGI("motor", "apply_motor: dir=%s speed=%.0f%% duty=%.2f freq=%dHz slow_decay=%s bat=%.2fV",
+                     dir.c_str(), spd, duty, id(motor_want_freq_hz), ${motor_slow_decay} ? "true" : "false", bat);
+            id(is_moving).publish_state(true);
+            id(running).publish_state(true);
+            std::string sm = id(steam_mode).has_state() ? std::string(id(steam_mode).current_option()) : "off";
+            if ((sm == "sync" || sm == "interval") && !id(steam_loop).is_running()) {
+              id(steam_loop).execute();
+            }
+          }
+      - if:
+          condition:
+            lambda: 'return id(motor_target_dir) != 0 && id(motor_want_freq_hz) != id(motor_pwm_freq_hz);'
+          then:
+            - output.ledc.set_frequency:
+                id: motor_fwd_pwm
+                frequency: !lambda 'return (float)id(motor_want_freq_hz);'
+            - output.ledc.set_frequency:
+                id: motor_rev_pwm
+                frequency: !lambda 'return (float)id(motor_want_freq_hz);'
+            - lambda: 'id(motor_pwm_freq_hz) = id(motor_want_freq_hz);'
+      - if:
+          condition:
+            lambda: 'return id(motor_target_dir) != 0 && id(motor_kick_until_ms) != 0 && (int32_t)(id(motor_kick_until_ms) - millis()) > 0;'
+          then:
+            - lambda: |-
+                float d = std::max(0.0f, std::min(1.0f, (float)(${motor_kickstart_pct}) / 100.0f));
+                if (id(motor_target_dir) > 0) {
+                  if (${motor_slow_decay}) {
+                    id(motor_fwd_pwm).set_level(1.0f);
+                    id(motor_rev_pwm).set_level(1.0f - d);
+                  } else {
+                    id(motor_rev_pwm).set_level(0.0f);
+                    id(motor_fwd_pwm).set_level(d);
+                  }
+                } else {
+                  if (${motor_slow_decay}) {
+                    id(motor_rev_pwm).set_level(1.0f);
+                    id(motor_fwd_pwm).set_level(1.0f - d);
+                  } else {
+                    id(motor_fwd_pwm).set_level(0.0f);
+                    id(motor_rev_pwm).set_level(d);
+                  }
+                }
+            - delay: !lambda |-
+                int32_t r = (int32_t)(id(motor_kick_until_ms) - millis());
+                return r > 0 ? (uint32_t)r : 0u;
+      - if:
+          condition:
+            lambda: 'return id(motor_target_dir) != 0;'
+          then:
+            - lambda: |-
+                float d = std::max(0.0f, std::min(1.0f, id(motor_target_duty)));
+                if (id(motor_target_dir) > 0) {
+                  if (${motor_slow_decay}) {
+                    id(motor_fwd_pwm).set_level(1.0f);
+                    id(motor_rev_pwm).set_level(1.0f - d);
+                  } else {
+                    id(motor_rev_pwm).set_level(0.0f);
+                    id(motor_fwd_pwm).set_level(d);
+                  }
+                } else {
+                  if (${motor_slow_decay}) {
+                    id(motor_rev_pwm).set_level(1.0f);
+                    id(motor_fwd_pwm).set_level(1.0f - d);
+                  } else {
+                    id(motor_fwd_pwm).set_level(0.0f);
+                    id(motor_rev_pwm).set_level(d);
+                  }
+                }
+                id(motor_kick_until_ms) = 0;
+      - if:
+          condition:
+            and:
+              - binary_sensor.is_on: is_moving
+              - switch.is_on: driving_sound
+          then:
+            - if:
+                condition:
+                  not:
+                    script.is_running: chug_loop
+                then:
+                  - script.execute: chug_loop
+
+  # ---------------------------------------------------------------------------
+  # 1) Ultraschall-Verdampfer-Manager (Seeed Grove EN / AK-204: off | sync | interval | on)
+  #    - "sync": Dampft im Rhythmus zur Geschwindigkeit, beim Pfeifen & Bremsen!
+  #    - "interval": Klassischer 3s AN / 5s AUS Zyklus
+  # ---------------------------------------------------------------------------
+  - id: steam_loop
+    mode: restart
+    then:
+      - while:
+          condition:
+            lambda: |-
+              std::string sm = id(steam_mode).has_state() ? std::string(id(steam_mode).current_option()) : "off";
+              return sm == "sync" || sm == "interval";
+          then:
+            - lambda: |-
+                std::string sm = id(steam_mode).has_state() ? std::string(id(steam_mode).current_option()) : "off";
+                uint32_t now = millis();
+                bool want_on = false;
+                bool pat_active = (int32_t)(id(steam_pat_active_until_ms) - now) > 0;
+
+                if (pat_active) {
+                  // Präzise Doppel-/Einzel-Dampfstoß-Muster passend zu Doppelpfiff, Dampfpfeife, Glocke & Bremsen!
+                  // Erzwingt auch bei laufender Fahrt eine saubere OFF-Lücke zwischen zwei Signal-Tönen.
+                  bool in_p1 = ((int32_t)(now - id(steam_p1_start_ms)) >= 0) && ((int32_t)(id(steam_p1_end_ms) - now) > 0);
+                  bool in_p2 = (id(steam_p2_end_ms) > id(steam_p2_start_ms))
+                            && ((int32_t)(now - id(steam_p2_start_ms)) >= 0) && ((int32_t)(id(steam_p2_end_ms) - now) > 0);
+                  want_on = in_p1 || in_p2;
+                } else if (sm == "sync") {
+                  bool fire_on = id(cabin_fire_active);
+                  if (id(is_moving).state) {
+                    // Geschwindigkeits-synchronisierte Dampfwolken während der Fahrt
+                    // Bei aktivem Kesselfeuer kräftigere & schneller pulsierende Dampfstöße!
+                    float spd = std::max(15.0f, std::min(100.0f, id(speed).state));
+                    uint32_t on_ms  = (uint32_t)((fire_on ? 1900.0f : 1650.0f) - (spd / 100.0f) * 650.0f);
+                    uint32_t off_ms = (uint32_t)((fire_on ? 950.0f  : 1400.0f) + (spd / 100.0f) * 400.0f);
+                    if ((int32_t)(now - id(sync_steam_next_toggle_ms)) >= 0) {
+                      id(sync_steam_phase_on) = !id(sync_steam_phase_on);
+                      id(sync_steam_next_toggle_ms) = now + (id(sync_steam_phase_on) ? on_ms : off_ms);
+                    }
+                    want_on = id(sync_steam_phase_on);
+                  } else if (fire_on) {
+                    // Kesselfeuer im Stand: lebendiges pulsierendes Anheizen aus dem Schornstein!
+                    if ((int32_t)(now - id(sync_steam_next_toggle_ms)) >= 0) {
+                      id(sync_steam_phase_on) = !id(sync_steam_phase_on);
+                      id(sync_steam_next_toggle_ms) = now + (id(sync_steam_phase_on) ? 850u : 1250u);
+                      if (id(sync_steam_phase_on)) {
+                        id(fire_flare_until_ms) = now + 700u; // Synchrones Aufflackern in der Feuerbüchse!
+                      }
+                    }
+                    want_on = id(sync_steam_phase_on);
+                  } else {
+                    // Im Stand ohne Kesselfeuer spart der Sync-Modus Wasser & 18650-Akku
+                    id(sync_steam_phase_on) = false;
+                    id(sync_steam_next_toggle_ms) = now;
+                    want_on = false;
+                  }
+                } else if (sm == "interval") {
+                  // Klassisches 3s AN / 5s AUS Intervall
+                  want_on = (now % 8000) < 3000;
+                }
+
+                id(set_steam_pin).execute(want_on);
+            - delay: 25ms
+
+  # ---------------------------------------------------------------------------
+  # 2) Echtzeit 16-Bit I2S PCM-Audio: Horn / Dampfpfeife / Glocke / Doppelpfiff
+  #    + synchronisierte Dampfwolke & Frontlicht-Lichthupe!
+  #    100% Integer Fixed-Point + Sinus-LUT (ESP32-C6 hat KEINE Hardware-FPU ->
+  #    über 300× schneller als sinf(), < 1% CPU-Last, NULL DMA-Underruns!)
+  # ---------------------------------------------------------------------------
+  - id: play_horn
+    mode: restart
+    then:
+      - script.stop: play_brake_hiss
+      - lambda: |-
+          id(audio_busy) = true;
+          id(pcm_pos) = 0;
+          id(pcm_ticks) = 0;
+          id(pcm_reset) = true;
+          id(pcm_done) = false;
+          id(horn_flash_until_ms) = millis() + 950;
+          std::string kind = id(horn_sound).has_state() ? std::string(id(horn_sound).current_option()) : "Dampfpfeife";
+          // Synchronisierter Einzel- oder Doppel-Dampfstoß exakt zum Signal-Rhythmus!
+          std::string sm = id(steam_mode).has_state() ? std::string(id(steam_mode).current_option()) : "off";
+          if (sm == "sync" || sm == "interval") {
+            uint32_t now = millis();
+            if (kind == "Doppelpfiff") {
+              // Tüt-Tüt: 200ms AN, 190ms klare Pause, 380ms AN
+              id(steam_p1_start_ms) = now + 20;
+              id(steam_p1_end_ms) = now + 220;
+              id(steam_p2_start_ms) = now + 410;
+              id(steam_p2_end_ms) = now + 790;
+              id(steam_pat_active_until_ms) = now + 840;
+            } else if (kind == "Glocke") {
+              // Zwei kurze Dampfstöße zu beiden Glockenschlägen (0ms & 380ms)
+              id(steam_p1_start_ms) = now + 20;
+              id(steam_p1_end_ms) = now + 170;
+              id(steam_p2_start_ms) = now + 390;
+              id(steam_p2_end_ms) = now + 560;
+              id(steam_pat_active_until_ms) = now + 600;
+            } else if (kind == "Signalhorn") {
+              // Durchgehender tiefer Hornstoß
+              id(steam_p1_start_ms) = now + 20;
+              id(steam_p1_end_ms) = now + 780;
+              id(steam_p2_start_ms) = 0;
+              id(steam_p2_end_ms) = 0;
+              id(steam_pat_active_until_ms) = now + 820;
+            } else {
+              // Dampfpfeife: kurz-lang ("Tuut - Tuuuuuut"): 180ms AN, 170ms Pause, 520ms AN
+              id(steam_p1_start_ms) = now + 20;
+              id(steam_p1_end_ms) = now + 200;
+              id(steam_p2_start_ms) = now + 370;
+              id(steam_p2_end_ms) = now + 890;
+              id(steam_pat_active_until_ms) = now + 940;
+            }
+            if (!id(steam_loop).is_running()) {
+              id(steam_loop).execute();
+            }
+          }
+          float rv = (id(sound_volume).has_state() && !isnan(id(sound_volume).state)) ? id(sound_volume).state : (float)(${speaker_gain});
+          ESP_LOGI("audio", "play_horn: kind=%s vol=%.0f%%", kind.c_str(), rv);
+          if (rv <= 0.5f) {
+            id(pcm_done) = true;
+            return;
+          }
+          id(train_speaker).set_audio_stream_info(audio::AudioStreamInfo(16, 1, 16000));
+          id(train_speaker).set_volume(1.0f);
+          if (!id(train_speaker).is_running()) {
+            id(train_speaker).start();
+          }
+      - wait_until:
+          condition:
+            lambda: 'return id(pcm_done) || id(train_speaker).is_running();'
+          timeout: 350ms
+      - while:
+          condition:
+            lambda: 'return !id(pcm_done) && id(pcm_ticks) < 120;'
+          then:
+            - lambda: |-
+                static const int16_t SIN_LUT[256] = {
+                       0,    804,   1608,   2410,   3212,   4011,   4808,   5602,   6393,   7179,   7962,   8739,   9512,  10278,  11039,  11793,
+                   12539,  13279,  14010,  14732,  15446,  16151,  16846,  17530,  18204,  18868,  19519,  20159,  20787,  21403,  22005,  22594,
+                   23170,  23731,  24279,  24811,  25329,  25832,  26319,  26790,  27245,  27683,  28105,  28510,  28898,  29268,  29621,  29956,
+                   30273,  30571,  30852,  31113,  31356,  31580,  31785,  31971,  32137,  32285,  32412,  32521,  32609,  32678,  32728,  32757,
+                   32767,  32757,  32728,  32678,  32609,  32521,  32412,  32285,  32137,  31971,  31785,  31580,  31356,  31113,  30852,  30571,
+                   30273,  29956,  29621,  29268,  28898,  28510,  28105,  27683,  27245,  26790,  26319,  25832,  25329,  24811,  24279,  23731,
+                   23170,  22594,  22005,  21403,  20787,  20159,  19519,  18868,  18204,  17530,  16846,  16151,  15446,  14732,  14010,  13279,
+                   12539,  11793,  11039,  10278,   9512,   8739,   7962,   7179,   6393,   5602,   4808,   4011,   3212,   2410,   1608,    804,
+                       0,   -804,  -1608,  -2410,  -3212,  -4011,  -4808,  -5602,  -6393,  -7179,  -7962,  -8739,  -9512, -10278, -11039, -11793,
+                  -12539, -13279, -14010, -14732, -15446, -16151, -16846, -17530, -18204, -18868, -19519, -20159, -20787, -21403, -22005, -22594,
+                  -23170, -23731, -24279, -24811, -25329, -25832, -26319, -26790, -27245, -27683, -28105, -28510, -28898, -29268, -29621, -29956,
+                  -30273, -30571, -30852, -31113, -31356, -31580, -31785, -31971, -32137, -32285, -32412, -32521, -32609, -32678, -32728, -32757,
+                  -32767, -32757, -32728, -32678, -32609, -32521, -32412, -32285, -32137, -31971, -31785, -31580, -31356, -31113, -30852, -30571,
+                  -30273, -29956, -29621, -29268, -28898, -28510, -28105, -27683, -27245, -26790, -26319, -25832, -25329, -24811, -24279, -23731,
+                  -23170, -22594, -22005, -21403, -20787, -20159, -19519, -18868, -18204, -17530, -16846, -16151, -15446, -14732, -14010, -13279,
+                  -12539, -11793, -11039, -10278,  -9512,  -8739,  -7962,  -7179,  -6393,  -5602,  -4808,  -4011,  -3212,  -2410,  -1608,   -804
+                };
+
+                constexpr int TOTAL_SAMPLES = 13600; // 850ms @ 16kHz 16-Bit Mono PCM
+                constexpr int N = 256;               // 16ms / 512 Bytes pro Block
+                static uint8_t pending[N * 2];
+                static int pending_off = 0;
+                static int pending_len = 0;
+                static uint32_t rng = 0x12345678u;
+                static uint32_t p1 = 0, p2 = 0, p3 = 0, pv = 0;
+                static int32_t bell_env = 0;
+
+                id(pcm_ticks)++;
+                if (id(pcm_reset)) {
+                  pending_off = 0;
+                  pending_len = 0;
+                  p1 = p2 = p3 = pv = 0;
+                  bell_env = 32768;
+                  id(pcm_reset) = false;
+                }
+
+                float raw_vol = (id(sound_volume).has_state() && !isnan(id(sound_volume).state)) ? id(sound_volume).state : (float)(${speaker_gain});
+                int32_t v_pct = std::max(0, std::min(100, (int)(raw_vol + 0.5f)));
+                // Quadratische Lautstärkekurve (Q15: 100% -> 21500/32768 ≈ 0.66, 60% -> 0.24, 30% -> 0.06)
+                const int32_t vol_q15 = (v_pct * v_pct * 21500) / 10000;
+
+                std::string kind = id(horn_sound).has_state() ? std::string(id(horn_sound).current_option()) : "Dampfpfeife";
+                int mode = 0;
+                if (kind == "Signalhorn") mode = 1;
+                else if (kind == "Glocke") mode = 2;
+                else if (kind == "Doppelpfiff") mode = 3;
+
+                // Bis zu 16 Blöcke (~256ms) in ~2ms CPU-Zeit in den 300ms Ringpuffer vorpuffern!
+                for (int burst = 0; burst < 16; burst++) {
+                  if (pending_off < pending_len) {
+                    size_t rem = (size_t)(pending_len - pending_off);
+                    size_t w = id(train_speaker).play(pending + pending_off, rem);
+                    pending_off += (int)w;
+                    if (pending_off < pending_len) break;
+                  }
+
+                  int pos = id(pcm_pos);
+                  if (pos >= TOTAL_SAMPLES) {
+                    id(pcm_done) = true;
+                    break;
+                  }
+
+                  int count = std::min(N, TOTAL_SAMPLES - pos);
+                  int16_t *samples = (int16_t *)pending;
+
+                  for (int i = 0; i < count; i++) {
+                    int idx = pos + i;
+                    rng = rng * 1664525u + 1013904223u;
+                    int32_t noise = (int16_t)(rng >> 16);
+                    int32_t s = 0;
+
+                    if (mode == 1) {
+                      // Signalhorn: Tiefes europäisches 2-Klang Horn (311.13Hz + 392.00Hz + Obertöne)
+                      int32_t env = 0;
+                      if (idx < 11840) {
+                        if (idx < 480) env = (idx * 32768) / 480;
+                        else if (idx > 10720) env = ((11840 - idx) * 32768) / 1120;
+                        else env = 32768;
+                      }
+                      p1 += 83518323u;   // 311.13 Hz
+                      p2 += 105226699u;  // 392.00 Hz
+                      int32_t w1 = (int32_t)SIN_LUT[p1 >> 24]
+                                 + (((int32_t)SIN_LUT[(p1 << 1) >> 24] * 90) >> 8)
+                                 + (((int32_t)SIN_LUT[(p1 * 3u) >> 24] * 38) >> 8);
+                      int32_t w2 = (int32_t)SIN_LUT[p2 >> 24]
+                                 + (((int32_t)SIN_LUT[(p2 << 1) >> 24] * 77) >> 8);
+                      s = (w1 * 112 + w2 * 92) >> 8;
+                      s = (s * env) >> 15;
+                    } else if (mode == 2) {
+                      // Glocke: Metallische Messing-Bahnhofsglocke (2 Schläge: 0ms & 380ms)
+                      if (idx == 0 || idx == 6080) {
+                        bell_env = 32768;
+                        p1 = p2 = p3 = 0;
+                      }
+                      int dt = (idx >= 6080) ? (idx - 6080) : idx;
+                      int32_t env = (dt < 64) ? ((bell_env * dt) >> 6) : bell_env;
+                      bell_env = (bell_env * 32754) >> 15;
+                      p1 += 236223201u;  // 880 Hz
+                      p2 += 629481144u;  // 2345 Hz
+                      p3 += 1044213924u; // 3890 Hz
+                      s = ((int32_t)SIN_LUT[p1 >> 24] * 164
+                         + (int32_t)SIN_LUT[p2 >> 24] * 76
+                         + (int32_t)SIN_LUT[p3 >> 24] * 36) >> 8;
+                      s = (s * env) >> 15;
+                    } else if (mode == 3) {
+                      // Doppelpfiff: Kurzer prägnanter Warn-Doppelpfiff (Tüt-Tüt! mit 180ms sauberer Lücke)
+                      int32_t env = 0;
+                      if (idx < 3680) {
+                        if (idx < 240) env = (idx * 32768) / 240;
+                        else if (idx > 3200) env = ((3680 - idx) * 32768) / 480;
+                        else env = 32768;
+                      } else if (idx >= 6560 && idx < 12160) {
+                        int dt = idx - 6560;
+                        if (dt < 240) env = (dt * 32768) / 240;
+                        else if (dt > 4960) env = ((5600 - dt) * 32768) / 640;
+                        else env = 32768;
+                      }
+                      p1 += 210453398u;  // 784.00 Hz (G5)
+                      p2 += 265152490u;  // 987.77 Hz (B5)
+                      s = ((int32_t)SIN_LUT[p1 >> 24] * 140
+                         + (int32_t)SIN_LUT[p2 >> 24] * 114
+                         + noise * 16) >> 8;
+                      s = (s * env) >> 15;
+                    } else {
+                      // Dampfpfeife: Authentischer 3-Klang Dampflok-Akkord (D5+F#5+A5, kurz-lang mit 150ms Lücke!)
+                      int32_t env = 0;
+                      if (idx < 3360) {
+                        if (idx < 400) env = (idx * 32768) / 400;
+                        else if (idx > 2800) env = ((3360 - idx) * 32768) / 560;
+                        else env = 32768;
+                      } else if (idx >= 5760 && idx < 13440) {
+                        int dt = idx - 5760;
+                        if (dt < 560) env = (dt * 32768) / 560;
+                        else if (idx > 12160) env = ((13440 - idx) * 32768) / 1280;
+                        else env = 32768;
+                      }
+                      pv += 1744830u; // 6.5 Hz Vibrato
+                      int32_t vib = (int32_t)SIN_LUT[pv >> 24] >> 9; // -64..+64
+                      p1 += (uint32_t)(157660196 + vib * 17000); // 587.33 Hz (D5)
+                      p2 += (uint32_t)(198639553 + vib * 21000); // 739.99 Hz (F#5)
+                      p3 += (uint32_t)(236223201 + vib * 25000); // 880.00 Hz (A5)
+                      int32_t chime = ((int32_t)SIN_LUT[p1 >> 24] * 118
+                                     + (int32_t)SIN_LUT[p2 >> 24] * 82
+                                     + (int32_t)SIN_LUT[p3 >> 24] * 56) >> 8;
+                      s = (chime * 235 + noise * 20) >> 8;
+                      s = (s * env) >> 15;
+                    }
+
+                    int32_t out = (s * vol_q15) >> 15;
+                    if (out > 32000) out = 32000;
+                    if (out < -32000) out = -32000;
+                    samples[i] = (int16_t)out;
+                  }
+
+                  id(pcm_pos) = pos + count;
+                  pending_len = count * 2;
+                  pending_off = 0;
+
+                  size_t w = id(train_speaker).play(pending, (size_t)pending_len);
+                  pending_off = (int)w;
+                  if (pending_off < pending_len) break;
+                }
+            - delay: 20ms
+      - lambda: |-
+          ESP_LOGI("audio", "play_horn done: samples=%d ticks=%d", id(pcm_pos), id(pcm_ticks));
+          id(audio_busy) = false;
+          if ((!id(driving_sound).state || !id(is_moving).state) && !id(cabin_fire_active)) {
+            id(train_speaker).finish();
+          }
+
+  # ---------------------------------------------------------------------------
+  # 3) Brems-Dampfablass ("Pssshhhhh…") beim Anhalten (100% Integer Fixed-Point)
+  # ---------------------------------------------------------------------------
+  - id: play_brake_hiss
+    mode: restart
+    then:
+      - lambda: |-
+          id(audio_busy) = true;
+          id(pcm_pos) = 0;
+          id(pcm_ticks) = 0;
+          id(pcm_reset) = true;
+          id(pcm_done) = false;
+          float rv = (id(sound_volume).has_state() && !isnan(id(sound_volume).state)) ? id(sound_volume).state : (float)(${speaker_gain});
+          if (rv <= 0.5f) {
+            id(pcm_done) = true;
+            return;
+          }
+          id(train_speaker).set_audio_stream_info(audio::AudioStreamInfo(16, 1, 16000));
+          id(train_speaker).set_volume(1.0f);
+          if (!id(train_speaker).is_running()) {
+            id(train_speaker).start();
+          }
+      - wait_until:
+          condition:
+            lambda: 'return id(pcm_done) || id(train_speaker).is_running();'
+          timeout: 350ms
+      - while:
+          condition:
+            lambda: 'return !id(pcm_done) && id(pcm_ticks) < 60;'
+          then:
+            - lambda: |-
+                constexpr int TOTAL_SAMPLES = 6144; // 384ms @ 16kHz
+                constexpr int N = 256;
+                static uint8_t pending[N * 2];
+                static int pending_off = 0;
+                static int pending_len = 0;
+                static uint32_t rng = 0x9E3779B9u;
+                static int32_t lp = 0;
+                static int32_t hiss_env = 32768;
+
+                id(pcm_ticks)++;
+                if (id(pcm_reset)) {
+                  pending_off = 0;
+                  pending_len = 0;
+                  lp = 0;
+                  hiss_env = 32768;
+                  id(pcm_reset) = false;
+                }
+
+                float raw_vol = (id(sound_volume).has_state() && !isnan(id(sound_volume).state)) ? id(sound_volume).state : (float)(${speaker_gain});
+                int32_t v_pct = std::max(0, std::min(100, (int)(raw_vol + 0.5f)));
+                const int32_t vol_q15 = (v_pct * v_pct * 14500) / 10000;
+
+                for (int burst = 0; burst < 16; burst++) {
+                  if (pending_off < pending_len) {
+                    size_t rem = (size_t)(pending_len - pending_off);
+                    size_t w = id(train_speaker).play(pending + pending_off, rem);
+                    pending_off += (int)w;
+                    if (pending_off < pending_len) break;
+                  }
+
+                  int pos = id(pcm_pos);
+                  if (pos >= TOTAL_SAMPLES) {
+                    id(pcm_done) = true;
+                    break;
+                  }
+
+                  int count = std::min(N, TOTAL_SAMPLES - pos);
+                  int16_t *samples = (int16_t *)pending;
+                  for (int i = 0; i < count; i++) {
+                    int idx = pos + i;
+                    rng = rng * 1664525u + 1013904223u;
+                    int32_t white = (int16_t)(rng >> 16);
+                    lp += ((white - lp) * 72) >> 8;
+                    int32_t env = (idx < 640) ? ((hiss_env * idx) / 640) : hiss_env;
+                    hiss_env = (hiss_env * 32757) >> 15;
+                    int32_t out = (((lp * env) >> 15) * vol_q15) >> 15;
+                    if (out > 31000) out = 31000;
+                    if (out < -31000) out = -31000;
+                    samples[i] = (int16_t)out;
+                  }
+
+                  id(pcm_pos) = pos + count;
+                  pending_len = count * 2;
+                  pending_off = 0;
+
+                  size_t w = id(train_speaker).play(pending, (size_t)pending_len);
+                  pending_off = (int)w;
+                  if (pending_off < pending_len) break;
+                }
+            - delay: 20ms
+      - lambda: |-
+          id(audio_busy) = false;
+          if (!id(is_moving).state && !id(cabin_fire_active)) {
+            id(train_speaker).finish();
+          }
+
+  # ---------------------------------------------------------------------------
+  # 4) Geschwindigkeits-synchrones Dampflok-Fahrgeräusch ("Tschuff-Tschuff")
+  #    100% Integer Fixed-Point -> kompletter 112ms Dampfstoß in < 1ms CPU-Zeit!
+  # ---------------------------------------------------------------------------
+  - id: chug_loop
+    mode: restart
+    then:
+      - lambda: |-
+          id(train_speaker).set_audio_stream_info(audio::AudioStreamInfo(16, 1, 16000));
+          id(train_speaker).set_volume(1.0f);
+          if (!id(train_speaker).is_running()) {
+            id(train_speaker).start();
+          }
+      - wait_until:
+          condition:
+            lambda: 'return id(train_speaker).is_running();'
+          timeout: 350ms
+      - while:
+          condition:
+            and:
+              - switch.is_on: driving_sound
+              - binary_sensor.is_on: is_moving
+          then:
+            - if:
+                condition:
+                  lambda: 'return !id(audio_busy);'
+                then:
+                  - lambda: |-
+                      if (id(audio_busy)) return;
+                      float raw_vol = (id(sound_volume).has_state() && !isnan(id(sound_volume).state)) ? id(sound_volume).state : (float)(${speaker_gain});
+                      if (raw_vol <= 0.5f) return;
+
+                      if (!id(train_speaker).is_running()) {
+                        id(train_speaker).set_audio_stream_info(audio::AudioStreamInfo(16, 1, 16000));
+                        id(train_speaker).set_volume(1.0f);
+                        id(train_speaker).start();
+                        return;
+                      }
+
+                      static const int16_t SIN64[64] = {
+                            0,  3212,  6393,  9512, 12539, 15446, 18204, 20787, 23170, 25329, 27245, 28898, 30273, 31356, 32137, 32609,
+                        32767, 32609, 32137, 31356, 30273, 28898, 27245, 25329, 23170, 20787, 18204, 15446, 12539,  9512,  6393,  3212,
+                            0, -3212, -6393, -9512,-12539,-15446,-18204,-20787,-23170,-25329,-27245,-28898,-30273,-31356,-32137,-32609,
+                       -32767,-32609,-32137,-31356,-30273,-28898,-27245,-25329,-23170,-20787,-18204,-15446,-12539, -9512, -6393, -3212
+                      };
+
+                      // Kompletter 112ms Dampfstoß (7 × 256 = 1792 Samples = 3584 Bytes)
+                      // passt am Stück in den 300ms Ringpuffer -> NULL Underrun-Knackser!
+                      constexpr int N = 256;
+                      constexpr int BLOCKS = 7;
+                      int16_t buf[N];
+                      int32_t spd = std::max(10, std::min(100, (int)id(speed).state));
+                      int32_t v_pct = std::max(0, std::min(100, (int)(raw_vol + 0.5f)));
+                      const int32_t vol_q15 = (v_pct * v_pct * 16500) / 10000;
+                      // 4/4-Takt Betonung wie bei einer echten 2-Zylinder-Dampflok (TSCHUFF-tschuff-Tschuff-tschuff)
+                      const int beat = id(chug_beat_idx) % 4;
+                      const int32_t accent_q8 = (beat == 0) ? 295 : (beat == 2 ? 243 : 184);
+                      const int32_t lp_alpha = 62 + (spd * 31) / 100;
+
+                      static uint32_t rng = 0x517CC1B7u;
+                      int32_t lp = 0;
+                      int32_t puff_env = 32768;
+                      int32_t thump_env = 32768;
+                      uint32_t p_thump = 0;
+                      uint32_t thump_step = 28185723u; // ~105 Hz
+
+                      for (int b = 0; b < BLOCKS; b++) {
+                        for (int i = 0; i < N; i++) {
+                          int idx = b * N + i;
+                          rng = rng * 1664525u + 1013904223u;
+                          int32_t white = (int16_t)(rng >> 16);
+                          lp += ((white - lp) * lp_alpha) >> 8;
+
+                          p_thump += thump_step;
+                          if (thump_step > 12884902u) thump_step -= 8050u; // fällt auf ~48 Hz ab
+                          int32_t thump = ((int32_t)SIN64[p_thump >> 26] * thump_env) >> 15;
+                          thump_env = (thump_env * 32694) >> 15;
+
+                          int32_t pe = (idx < 192) ? ((puff_env * idx) / 192) : puff_env;
+                          puff_env = (puff_env * 32723) >> 15;
+
+                          int32_t puff = (lp * pe) >> 15;
+                          int32_t mix = (puff * 218 + thump * 115) >> 8;
+                          int32_t out = (((mix * accent_q8) >> 8) * vol_q15) >> 15;
+                          if (out > 31000) out = 31000;
+                          if (out < -31000) out = -31000;
+                          buf[i] = (int16_t)out;
+                        }
+                        const uint8_t *p = (const uint8_t *)buf;
+                        size_t rem = sizeof(buf);
+                        int guard = 0;
+                        while (rem > 0 && guard++ < 4) {
+                          size_t w = id(train_speaker).play(p, rem);
+                          p += w;
+                          rem -= w;
+                          if (w == 0) break;
+                        }
+                        if (rem > 0) break;
+                      }
+                      id(chug_beat_idx) = (id(chug_beat_idx) + 1) % 4;
+            - delay: !lambda |-
+                // Dynamische Pause zwischen den Dampfstößen passend zur Geschwindigkeit!
+                float spd = std::max(10.0f, std::min(100.0f, id(speed).state));
+                // Langsam (20%) -> ~520ms Pause, Normal (60%) -> ~260ms, Schnell (100%) -> ~135ms
+                return (uint32_t)(610.0f - spd * 4.75f);
+      - lambda: |-
+          if (!id(audio_busy) && !id(cabin_fire_active)) {
+            id(train_speaker).finish();
+          }
+
+  # ---------------------------------------------------------------------------
+  # 5) Knisterndes Kesselfeuer / Kohleofen-Geräusch (100% Integer Fixed-Point!)
+  #    Läuft automatisch, solange im Kabinenlicht der Effekt "Kesselfeuer" aktiv ist.
+  #    Pausiert automatisch bei Pfeife, Brems-Zischen oder aktivem Fahrgeräusch.
+  # ---------------------------------------------------------------------------
+  - id: fire_crackle_loop
+    mode: restart
+    then:
+      - while:
+          condition:
+            lambda: 'return id(cabin_fire_active);'
+          then:
+            - if:
+                condition:
+                  lambda: 'return !id(audio_busy) && !(id(is_moving).state && id(driving_sound).state);'
+                then:
+                  - lambda: |-
+                      float raw_vol = (id(sound_volume).has_state() && !isnan(id(sound_volume).state)) ? id(sound_volume).state : (float)(${speaker_gain});
+                      if (raw_vol <= 0.5f) return;
+
+                      if (!id(train_speaker).is_running()) {
+                        id(train_speaker).set_audio_stream_info(audio::AudioStreamInfo(16, 1, 16000));
+                        id(train_speaker).set_volume(1.0f);
+                        id(train_speaker).start();
+                        return;
+                      }
+
+                      // 128ms gemütliches Ofen-Knistern (8 × 256 = 2048 Samples) in < 1ms CPU-Zeit!
+                      constexpr int N = 256;
+                      constexpr int BLOCKS = 8;
+                      int16_t buf[N];
+                      int32_t v_pct = std::max(0, std::min(100, (int)(raw_vol + 0.5f)));
+                      // Angenehm warme, nicht zu laute Hintergrund-Lautstärke für Ofen-Atmosphäre
+                      const int32_t vol_q15 = (v_pct * v_pct * 9500) / 10000;
+
+                      static uint32_t rng = 0xCAFEBABEu;
+                      static int32_t lp_rumble = 0;
+                      static int32_t hp_prev = 0;
+                      static int32_t pop_env = 0;
+                      static int32_t pop_decay = 31600;
+                      static int32_t pop_tone = 0;
+                      static int32_t next_pop_samples = 600;
+
+                      for (int b = 0; b < BLOCKS; b++) {
+                        for (int i = 0; i < N; i++) {
+                          rng = rng * 1664525u + 1013904223u;
+                          int32_t white = (int16_t)(rng >> 16);
+
+                          // 1. Tiefes warmes Kessel-/Ofenzug-Rauschen (~120 Hz Tiefpass)
+                          lp_rumble += ((white - lp_rumble) * 14) >> 8;
+
+                          // 2. Zufällige knackige Kohle-/Holz-Knisterfunken (scharfer Hochpass-Impuls!)
+                          if (--next_pop_samples <= 0) {
+                            rng = rng * 1664525u + 1013904223u;
+                            uint32_t r2 = rng >> 16;
+                            // Mal lautes Holzknacken, mal feines Glut-Prasseln
+                            pop_env = (r2 & 3u) == 0 ? (20000 + (int32_t)(r2 & 0x2FFFu)) : (7000 + (int32_t)(r2 & 0x1FFFu));
+                            pop_decay = 30400 + (int32_t)((r2 >> 4) & 0x05FFu); // 2ms..8ms knackiger Ausklang
+                            // Nächstes Knistern in 35ms..420ms
+                            next_pop_samples = 560 + (int32_t)((r2 * 13u) % 6100u);
+                          }
+
+                          int32_t hp = white - hp_prev;
+                          hp_prev = white;
+                          pop_tone += ((hp - pop_tone) * 140) >> 8;
+                          int32_t crackle = (pop_tone * pop_env) >> 15;
+                          pop_env = (pop_env * pop_decay) >> 15;
+
+                          int32_t mix = ((lp_rumble * 165) >> 8) + ((crackle * 240) >> 8);
+                          int32_t out = (mix * vol_q15) >> 15;
+                          if (out > 28000) out = 28000;
+                          if (out < -28000) out = -28000;
+                          buf[i] = (int16_t)out;
+                        }
+                        const uint8_t *p = (const uint8_t *)buf;
+                        size_t rem = sizeof(buf);
+                        int guard = 0;
+                        while (rem > 0 && guard++ < 4) {
+                          size_t w = id(train_speaker).play(p, rem);
+                          p += w;
+                          rem -= w;
+                          if (w == 0) break;
+                        }
+                        if (rem > 0) break;
+                      }
+            - delay: 90ms
+      - lambda: |-
+          if (!id(audio_busy) && !(id(is_moving).state && id(driving_sound).state)) {
+            id(train_speaker).finish();
+          }
+
+# =============================================================================
+# Steuer-Entities (Web-App + Home Assistant Automationen!)
+# =============================================================================
+number:
+  - platform: template
+    id: speed
+    name: "Speed"
+    icon: "mdi:speedometer"
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 0
+    optimistic: true
+    unit_of_measurement: "%"
+    on_value:
+      then:
+        - script.execute: apply_motor
+
+  - platform: template
+    id: default_speed
+    name: "Default Speed"
+    icon: "mdi:gauge"
+    min_value: 15
+    max_value: 100
+    step: 5
+    initial_value: 55
+    optimistic: true
+    restore_value: true
+    unit_of_measurement: "%"
+
+  - platform: template
+    id: sound_volume
+    name: "Sound Volume"
+    icon: "mdi:volume-high"
+    min_value: 0
+    max_value: 100
+    step: 5
+    initial_value: ${speaker_gain}
+    optimistic: true
+    restore_value: true
+    unit_of_measurement: "%"
+
+  - platform: template
+    id: sleep_duration_s
+    name: "Sleep Duration"
+    icon: "mdi:timer-outline"
+    min_value: 10
+    max_value: 600
+    step: 5
+    initial_value: 30
+    optimistic: true
+    restore_value: true
+    unit_of_measurement: "s"
+
+select:
+  - platform: template
+    id: direction
+    name: "Direction"
+    options:
+      - "forward"
+      - "stop"
+      - "reverse"
+    initial_option: "stop"
+    optimistic: true
+    on_value:
+      then:
+        - script.execute: apply_motor
+
+  - platform: template
+    id: steam_mode
+    name: "Steam Mode"
+    icon: "mdi:smoke"
+    options:
+      - "off"
+      - "sync"
+      - "interval"
+      - "on"
+    initial_option: "sync"
+    optimistic: true
+    on_value:
+      then:
+        - if:
+            condition:
+              lambda: 'return std::string(x) == "on";'
+            then:
+              - script.stop: steam_loop
+              - script.execute:
+                  id: set_steam_pin
+                  active: true
+        - if:
+            condition:
+              lambda: 'return std::string(x) == "off";'
+            then:
+              - script.stop: steam_loop
+              - script.execute:
+                  id: set_steam_pin
+                  active: false
+        - if:
+            condition:
+              lambda: 'return std::string(x) == "sync" || std::string(x) == "interval";'
+            then:
+              - script.execute: steam_loop
+
+  - platform: template
+    id: horn_sound
+    name: "Horn Sound"
+    icon: "mdi:bullhorn-variant"
+    options:
+      - "Dampfpfeife"
+      - "Signalhorn"
+      - "Glocke"
+      - "Doppelpfiff"
+    initial_option: "Dampfpfeife"
+    optimistic: true
+    restore_value: true
+
+button:
+  # Ein-Klick Start & Stopp für Home Assistant Automationen & Dashboards
+  - platform: template
+    id: start_train
+    name: "Start"
+    icon: "mdi:play-circle"
+    on_press:
+      then:
+        - switch.turn_on: running
+
+  - platform: template
+    id: stop_train
+    name: "Stop"
+    icon: "mdi:stop-circle"
+    on_press:
+      then:
+        - switch.turn_off: running
+
+  - platform: template
+    id: emergency_stop
+    name: "Emergency Stop"
+    icon: "mdi:alert-octagon"
+    on_press:
+      then:
+        - number.set:
+            id: speed
+            value: 0
+        - select.set:
+            id: direction
+            option: "stop"
+        - switch.turn_off: return_to_charge
+        - script.execute: apply_motor
+
+  # Lok-Pfeife / Signalhorn / Glocke über MAX98357A I2S Verstärker + Dampfstoß + Lichthupe
+  - platform: template
+    id: horn
+    name: "Horn"
+    icon: "mdi:bullhorn"
+    on_press:
+      then:
+        - script.execute: play_horn
+
+  # Manuell / per Hub in den Deep Sleep versetzen (RC522 PowerDown + ESP32-C6 Deep Sleep)
+  - platform: template
+    id: enter_deep_sleep
+    name: "Enter Deep Sleep"
+    icon: "mdi:power-sleep"
+    on_press:
+      then:
+        - script.execute: go_to_deep_sleep
+
+  # Neustart direkt in den OTA-Safe-Mode (falls ein Update mal hakt)
+  - platform: safe_mode
+    name: "Safe Mode (OTA)"
+    entity_category: diagnostic
+
+  - platform: restart
+    name: "Neustart"
+    entity_category: diagnostic
+
+switch:
+  - platform: template
+    id: deep_sleep_enabled
+    name: "Deep Sleep Enabled"
+    icon: "mdi:power-sleep"
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+
+  # Zug-Freigabe (Ein/Aus): Wenn AUS, fährt dieser Zug weder manuell noch im Automatik-Modus!
+  # Erzeugt in HA: switch.<prefix>_enabled
+  - platform: template
+    id: train_enabled
+    name: "Enabled"
+    icon: "mdi:power"
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    turn_off_action:
+      - number.set:
+          id: speed
+          value: 0
+      - select.set:
+          id: direction
+          option: "stop"
+      - switch.turn_off: return_to_charge
+      - script.execute: apply_motor
+
+  # Wichtigste Entity für HA-Automationen: Zug einfach ein-/ausschalten!
+  - platform: template
+    id: running
+    name: "Running"
+    icon: "mdi:train"
+    optimistic: true
+    turn_on_action:
+      - if:
+          condition:
+            switch.is_on: train_enabled
+          then:
+            - select.set:
+                id: direction
+                option: "forward"
+            - number.set:
+                id: speed
+                value: !lambda |-
+                  return id(speed).state > 5 ? id(speed).state : id(default_speed).state;
+            - script.execute: apply_motor
+          else:
+            - switch.turn_off: running
+    turn_off_action:
+      - number.set:
+          id: speed
+          value: 0
+      - select.set:
+          id: direction
+          option: "stop"
+      - script.execute: apply_motor
+
+  - platform: template
+    id: return_to_charge
+    name: "Return to Charge"
+    icon: "mdi:battery-charging"
+    optimistic: true
+
+  - platform: template
+    id: driving_sound
+    name: "Driving Sound"
+    icon: "mdi:volume-high"
+    optimistic: true
+    turn_on_action:
+      - if:
+          condition:
+            binary_sensor.is_on: is_moving
+          then:
+            - script.execute: chug_loop
+    turn_off_action:
+      - script.stop: chug_loop
+
+# =============================================================================
+# WS2812 LEDs – Getrennte Partitionen auf einem Datenpin (GPIO6):
+#   1) Frontscheinwerfer ("WS2812"): LED 0 (Links) & LED 1 (Rechts)
+#   2) Kabinen-/Feuerbüchsenlicht ("Cabin Light"): LED 2 (Führerstand)
+# Beide Lichter haben völlig eigene Effekte (Blaulicht nur vorne, Kesselfeuer nur Kabine)!
+# =============================================================================
+light:
+  # Interner physischer LED-Bus (3× WS2812B auf GPIO6)
+  - platform: esp32_rmt_led_strip
+    id: ws2812_bus
+    internal: true
+    channel_colors: GRB
+    pin: ${pin_ws2812}
+    num_leds: ${ws2812_num_leds}
+    chipset: WS2812
+
+  # 1) FRONTSCHEINWERFER (nur LED 0 & LED 1!)
+  - platform: partition
+    id: ws2812
+    name: "WS2812"
+    default_transition_length: 150ms
+    segments:
+      - id: ws2812_bus
+        from: 0
+        to: 1
+    effects:
+      # 1) Realistisches warmes Fahrlicht (dimmt im Stand sanft ab, rot bei Rückwärtsfahrt, Lichthupe beim Pfeifen!)
+      - addressable_lambda:
+          name: "Warmes Fahrlicht"
+          update_interval: 60ms
+          lambda: |-
+            uint32_t now = millis();
+            bool flashing = ((int32_t)(id(horn_flash_until_ms) - now) > 0) && (((now / 110) % 2) == 0);
+            std::string dir = id(direction).has_state() ? std::string(id(direction).current_option()) : "stop";
+            bool moving = id(is_moving).state;
+
+            Color front;
+            if (flashing) {
+              front = Color(255, 255, 245);
+            } else if (dir == "reverse" && moving) {
+              front = Color(200, 28, 12);
+            } else if (moving) {
+              front = Color(255, 215, 130);
+            } else {
+              // Sanft gedimmtes Standlicht
+              front = Color(145, 118, 68);
+            }
+            it.all() = front;
+
+      # 2) Fernlicht (klares helles Weiß für Tunnel & Nachtfahrten, inkl. Lichthupe)
+      - addressable_lambda:
+          name: "Fernlicht"
+          update_interval: 60ms
+          lambda: |-
+            uint32_t now = millis();
+            bool blink_dip = ((int32_t)(id(horn_flash_until_ms) - now) > 0) && (((now / 110) % 2) == 1);
+            Color beam = blink_dip ? Color(90, 90, 85) : Color(255, 252, 242);
+            it.all() = beam;
+
+      # 3) Alternierende Frontblinker (klassische Bahn-Ditch-Lights links/rechts)
+      - addressable_lambda:
+          name: "Frontblinker"
+          update_interval: 380ms
+          lambda: |-
+            static bool phase = false;
+            if (initial_run) phase = false;
+            phase = !phase;
+            Color bright = Color(255, 244, 210);
+            Color dim = Color(45, 36, 20);
+            if (it.size() >= 1) it[0] = phase ? bright : dim;
+            if (it.size() >= 2) it[1] = phase ? dim : bright;
+
+      # 4) Knackiger Doppelblitz (links-links, rechts-rechts)
+      - addressable_lambda:
+          name: "Doppelblitz"
+          update_interval: 75ms
+          lambda: |-
+            static uint8_t step = 0;
+            if (initial_run) step = 0;
+            step = (step + 1) % 12;
+            bool left_on  = (step == 0 || step == 2);
+            bool right_on = (step == 6 || step == 8);
+            if (it.size() >= 1) it[0] = left_on ? Color(255, 255, 255) : Color(15, 15, 18);
+            if (it.size() >= 2) it[1] = right_on ? Color(255, 255, 255) : Color(15, 15, 18);
+
+      # 5) Gelber Bahn-Warnblinker (z. B. offene Klappbrücke / Baustelle / Bahnübergang)
+      - addressable_lambda:
+          name: "Warnblinker"
+          update_interval: 340ms
+          lambda: |-
+            static bool on = false;
+            if (initial_run) on = false;
+            on = !on;
+            it.all() = on ? Color(255, 135, 0) : Color(12, 5, 0);
+
+      # 6) Blaulicht / Polizei-Einsatz (nur Frontscheinwerfer links Blau / rechts Rot!)
+      - addressable_lambda:
+          name: "Blaulicht"
+          update_interval: 85ms
+          lambda: |-
+            static uint8_t step = 0;
+            if (initial_run) step = 0;
+            step = (step + 1) % 10;
+            bool blue_on = (step == 0 || step == 2);
+            bool red_on  = (step == 5 || step == 7);
+            if (it.size() >= 1) it[0] = blue_on ? Color(0, 70, 255) : Color::BLACK;
+            if (it.size() >= 2) it[1] = red_on  ? Color(255, 12, 12) : Color::BLACK;
+
+      # 7) Festlicher Regenbogen (Frontscheinwerfer)
+      - addressable_rainbow:
+          name: "Regenbogen"
+          speed: 12
+          width: 25
+
+  # 2) KABINEN- / FEUERBÜCHSENLICHT (nur LED 2 im Führerstand!)
+  - platform: partition
+    id: cabin_light
+    name: "Cabin Light"
+    icon: "mdi:fireplace"
+    default_transition_length: 200ms
+    segments:
+      - id: ws2812_bus
+        from: 2
+        to: 2
+    on_state:
+      then:
+        - lambda: |-
+            bool fire_now = id(cabin_light).current_values.is_on()
+                         && (id(cabin_light).get_effect_name() == "Kesselfeuer");
+            bool prev = id(cabin_fire_active);
+            id(cabin_fire_active) = fire_now;
+            if (fire_now && !prev) {
+              ESP_LOGI("cabin", "Kesselfeuer AKTIV -> Ofen-Knistern + pulsierender Dampf!");
+              if (!id(fire_crackle_loop).is_running()) {
+                id(fire_crackle_loop).execute();
+              }
+              std::string sm = id(steam_mode).has_state() ? std::string(id(steam_mode).current_option()) : "off";
+              if ((sm == "sync" || sm == "interval") && !id(steam_loop).is_running()) {
+                id(steam_loop).execute();
+              }
+            } else if (!fire_now && prev) {
+              ESP_LOGI("cabin", "Kesselfeuer AUS");
+              id(fire_crackle_loop).stop();
+            }
+    effects:
+      # 1) Kesselfeuer (lebendige flackernde Feuerbüchse + knisterndes Ofenfeuer + pulsierender Dampf!)
+      - addressable_lambda:
+          name: "Kesselfeuer"
+          update_interval: 75ms
+          lambda: |-
+            uint32_t now = millis();
+            uint32_t r = esphome::random_uint32();
+            bool flare = ((int32_t)(id(fire_flare_until_ms) - now) > 0);
+            // Basis-Glut + gelegentliches helles Nachlegen/Aufleuchten synchron zum Dampfstoß!
+            int base = flare ? 215 : 155;
+            int flick = (int)(r & 0x3Fu) - 18;
+            int red = std::max(95, std::min(255, base + flick));
+            int green = std::max(14, std::min(145, (red * (flare ? 42 : 28)) / 100));
+            int blue = flare ? 6 : 2;
+            it.all() = Color((uint8_t)red, (uint8_t)green, (uint8_t)blue);
+
+      # 2) Warmes Kabinenlicht (gemütliche Führerstands-Glühbirne)
+      - addressable_lambda:
+          name: "Warmes Kabinenlicht"
+          update_interval: 250ms
+          lambda: |-
+            it.all() = Color(255, 195, 95);
+
+      # 3) Gedimmtes Nachtlicht (dezentes warmes Bernstein-Schummerlicht)
+      - addressable_lambda:
+          name: "Gedimmtes Nachtlicht"
+          update_interval: 250ms
+          lambda: |-
+            it.all() = Color(120, 68, 18);
+
+      # 4) Glühende Kohle (ruhiges, langsames Atmen tiefer Glut)
+      - addressable_lambda:
+          name: "Glühende Kohle"
+          update_interval: 80ms
+          lambda: |-
+            uint32_t t = (millis() / 45) % 128;
+            int tri = (t < 64) ? (int)t : (127 - (int)t); // 0..63
+            uint8_t r = (uint8_t)(110 + tri * 2);
+            uint8_t g = (uint8_t)(16 + (tri * 3) / 4);
+            it.all() = Color(r, g, 2);
+
+# =============================================================================
+# 18650 Akku-Spannung, Akku-% & 5V-Ladeerkennung (Kupferstreifen / TP4056)
+# =============================================================================
+sensor:
+  - platform: adc
+    id: battery_voltage
+    name: "Battery Voltage"
+    pin: ${pin_battery_adc}
+    attenuation: 12db
+    update_interval: 2s
+    accuracy_decimals: 2
+    unit_of_measurement: "V"
+    device_class: voltage
+    filters:
+      - multiply: ${battery_divider_factor}
+      - median:
+          window_size: 5
+          send_every: 2
+          send_first_at: 1
+      - exponential_moving_average:
+          alpha: 0.18
+          send_every: 1
+    on_value:
+      then:
+        - if:
+            condition:
+              lambda: 'return ${battery_cutoff_enabled} && x >= 2.50f && x < 3.20f;'
+            then:
+              - button.press: emergency_stop
+
+  - platform: template
+    id: battery_percent
+    name: "Battery Percent"
+    unit_of_measurement: "%"
+    device_class: battery
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: |-
+      float v = id(battery_voltage).state;
+      if (isnan(v)) return {};
+      static const float kV[] = {3.20f, 3.30f, 3.40f, 3.50f, 3.60f, 3.70f, 3.80f, 3.90f, 4.00f, 4.10f, 4.20f};
+      static const float kP[] = {0.0f, 2.0f, 6.0f, 13.0f, 24.0f, 40.0f, 56.0f, 70.0f, 82.0f, 92.0f, 100.0f};
+      float c = std::max(3.20f, std::min(4.20f, v));
+      float pct = 100.0f;
+      for (int i = 1; i < 11; i++) {
+        if (c <= kV[i]) {
+          float t = (c - kV[i - 1]) / (kV[i] - kV[i - 1]);
+          pct = kP[i - 1] + t * (kP[i] - kP[i - 1]);
+          break;
+        }
+      }
+      return roundf(pct);
+
+binary_sensor:
+  - platform: template
+    id: is_moving
+    name: "Is Moving"
+    device_class: moving
+
+  - platform: template
+    id: steam_active
+    name: "Steam Active"
+    icon: "mdi:smoke"
+
+  - platform: gpio
+    id: is_charging
+    name: "Is Charging"
+    device_class: battery_charging
+    pin:
+      number: ${pin_charging_sense}
+      mode:
+        input: true
+        pulldown: true
+    filters:
+      - delayed_on: 150ms
+      - delayed_off: 300ms
+    on_state:
+      then:
+        - script.execute:
+            id: push_hub_event
+            event_type: "charging"
+            rfid_str: ""
+    on_press:
+      then:
+        - script.stop: charger_dock_timeout
+        - if:
+            condition:
+              switch.is_on: return_to_charge
+            then:
+              - number.set:
+                  id: speed
+                  value: 0
+              - select.set:
+                  id: direction
+                  option: "stop"
+              - switch.turn_off: return_to_charge
+              - script.execute: apply_motor

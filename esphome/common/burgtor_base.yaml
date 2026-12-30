@@ -1,0 +1,304 @@
+# =============================================================================
+# Smart Railway Control Center – Motorisiertes Burgtor (ESP8266 + SG90 + WLED)
+# Hardware: Wemos D1 Mini (oder NodeMCU v2) + 1× SG90/MG90S Servo (Zahnstange!)
+#           + 2× WS2812B WLED Burgfackeln + optionaler Passiv-Buzzer (Warnhorn)
+#
+# Sichere, Strapping-freie Pinbelegung (Wemos D1 Mini / NodeMCU):
+#   D5 (GPIO14) -> SG90/MG90S Servo Signal (50 Hz PWM, Zahnrad Ø36 mm -> 58 mm Hub!)
+#   RX (GPIO3)  -> 2× WS2812B Burgfackeln DIN (über 330Ω, Hardware ESP8266_DMA!)
+#   D7 (GPIO13) -> Optionaler Passiv-Buzzer / mittelalterliches Warnhorn (nach GND)
+#   5V / GND    -> 5V USB Netzteil + 470µF Elko parallel an 5V/GND (Brownout-Schutz!)
+#
+# Mechanik (cad/Tracks/Themed_Tracks/Burg/Motorized_Burgtor/):
+#   - Fallgatter ZU  -> Unterkante Z = 24.5 mm (sperrt das Gleis physisch!)
+#   - Fallgatter AUF -> Unterkante Z = 78.85 mm (+4.49 mm über Schornstein 74.36 mm,
+#                       Oberkante bündig <= 125 mm unter den Burgzinnen!)
+#   - Einseitige Mechanik + ESP8266 komplett unsichtbar im rechten Burgturm!
+#   - 2× WS2812B LEDs beleuchten die beiden rechten Turmfenster von innen!
+# =============================================================================
+
+substitutions:
+  device_name: "burgtor-1"
+  friendly_name: "Burgtor #1"
+  esp8266_board: "d1_mini"
+  pin_servo_1: "D5"
+  pin_wled_data: "GPIO3"
+  wled_num_leds: "2"
+  pin_buzzer: "D7"
+  open_pos_default: "92"           # Fallgatter ganz oben (Z = 79.0 mm, -100 .. +100 %)
+  closed_pos_default: "-92"        # Fallgatter ganz unten (Z = 21.0 mm, Gleis gesperrt)
+  pre_flash_ms: "900ms"            # Vorwarn-Fackelalarm vor dem Absenken
+  travel_ms: "1450ms"              # Sanfte Laufzeit für 58 mm Hub (Zahnrad Ø36 mm)
+
+esphome:
+  name: ${device_name}
+  friendly_name: ${friendly_name}
+  name_add_mac_suffix: false
+  on_boot:
+    priority: -100
+    then:
+      - light.turn_on:
+          id: wled_torches
+          effect: "Burgfackeln Automatik"
+          brightness: 85%
+      - script.execute: open_gate
+
+esp8266:
+  board: ${esp8266_board}
+
+logger:
+  level: INFO
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+  - platform: web_server
+
+safe_mode:
+  boot_is_good_after: 1min
+  num_attempts: 5
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  fast_connect: true
+  power_save_mode: none
+  ap:
+    ssid: "${device_name}-fallback"
+    password: !secret fallback_ap_password
+
+captive_portal:
+
+web_server:
+  port: 80
+  version: 3
+  local: true
+
+wled:
+
+globals:
+  - id: gate_warning
+    type: bool
+    restore_value: no
+    initial_value: 'false'
+
+# =============================================================================
+# Ausgänge: 1× SG90/MG90S Servo (50 Hz PWM) + optionaler Buzzer
+# =============================================================================
+output:
+  - platform: esp8266_pwm
+    id: servo_1_pwm
+    pin: ${pin_servo_1}
+    frequency: 50Hz
+
+  - platform: esp8266_pwm
+    id: buzzer_pwm
+    pin: ${pin_buzzer}
+
+servo:
+  - id: gate_servo_1
+    output: servo_1_pwm
+    min_level: 2.5%
+    idle_level: 7.5%
+    max_level: 12.5%
+    auto_detach_time: 1900ms
+    transition_length: 1400ms
+
+# =============================================================================
+# 2× WS2812B Burgfackeln (Hardware DMA auf GPIO3 / RX)
+#   - Tor AUF ("open"):    Sanft flackerndes Grün-Gold (Freie Fahrt)
+#   - Tor ZU ("closed"):   Flackerndes Warn-Feuerrot (Halt vor Burgtor!)
+# =============================================================================
+light:
+  - platform: neopixelbus
+    id: wled_torches
+    name: "WLED Torches"
+    type: GRB
+    variant: WS2812
+    pin: ${pin_wled_data}
+    method: ESP8266_DMA
+    num_leds: ${wled_num_leds}
+    default_transition_length: 90ms
+    effects:
+      - addressable_lambda:
+          name: "Burgfackeln Automatik"
+          update_interval: 85ms
+          lambda: |-
+            if (id(gate_warning)) {
+              uint8_t flick = 180 + (random_uint32() % 75);
+              bool alt = ((millis() / 320) % 2) == 0;
+              if (it.size() >= 1) it[0] = alt ? Color(flick, 18, 0) : Color(60, 0, 0);
+              if (it.size() >= 2) it[1] = alt ? Color(60, 0, 0) : Color(flick, 18, 0);
+            } else {
+              uint8_t g = 185 + (random_uint32() % 45);
+              if (it.size() >= 1) it[0] = Color(25, g, 45);
+              if (it.size() >= 2) it[1] = Color(25, g, 45);
+            }
+      - addressable_lambda:
+          name: "Fackelfeuer"
+          update_interval: 75ms
+          lambda: |-
+            for (int i = 0; i < it.size(); i++) {
+              uint8_t r = 200 + (random_uint32() % 55);
+              uint8_t g = 75 + (random_uint32() % 70);
+              it[i] = Color(r, g, 5);
+            }
+      - wled:
+          name: "WLED Realtime"
+      - addressable_rainbow:
+          name: "Regenbogen"
+
+# =============================================================================
+# Warnhorn & Bewegungs-Skripte (Fallgatter heben / senken)
+# =============================================================================
+script:
+  - id: sound_gate_horn
+    mode: restart
+    then:
+      - if:
+          condition:
+            switch.is_on: horn_enabled
+          then:
+            - output.esp8266_pwm.set_frequency:
+                id: buzzer_pwm
+                frequency: 440Hz
+            - output.set_level:
+                id: buzzer_pwm
+                level: 32%
+            - delay: 180ms
+            - output.esp8266_pwm.set_frequency:
+                id: buzzer_pwm
+                frequency: 330Hz
+            - delay: 240ms
+            - output.turn_off: buzzer_pwm
+
+  - id: close_gate
+    mode: restart
+    then:
+      - script.stop: open_gate
+      - lambda: |-
+          id(gate_warning) = true;
+          id(crossing_switch).publish_state(true);
+          id(gate_cover).current_operation = cover::COVER_OPERATION_CLOSING;
+          id(gate_cover).publish_state();
+      - script.execute: sound_gate_horn
+      - delay: ${pre_flash_ms}
+      - lambda: |-
+          float pct = id(closed_position).state;
+          float level = std::max(-1.0f, std::min(1.0f, pct / 100.0f));
+          ESP_LOGI("burgtor", "Fallgatter SCHLIESSEN (Servo %.0f%%)", pct);
+          id(gate_servo_1).write(level);
+      - delay: ${travel_ms}
+      - lambda: |-
+          id(gate_cover).position = cover::COVER_CLOSED;
+          id(gate_cover).current_operation = cover::COVER_OPERATION_IDLE;
+          id(gate_cover).publish_state();
+
+  - id: open_gate
+    mode: restart
+    then:
+      - script.stop: close_gate
+      - lambda: |-
+          id(gate_cover).current_operation = cover::COVER_OPERATION_OPENING;
+          id(gate_cover).publish_state();
+          float pct = id(open_position).state;
+          float level = std::max(-1.0f, std::min(1.0f, pct / 100.0f));
+          ESP_LOGI("burgtor", "Fallgatter ÖFFNEN (Servo %.0f%%)", pct);
+          id(gate_servo_1).write(level);
+      - delay: ${travel_ms}
+      - lambda: |-
+          id(gate_warning) = false;
+          id(crossing_switch).publish_state(false);
+          id(gate_cover).position = cover::COVER_OPEN;
+          id(gate_cover).current_operation = cover::COVER_OPERATION_IDLE;
+          id(gate_cover).publish_state();
+
+# =============================================================================
+# Home Assistant / Stellwerk Entities
+#   - cover.<device>_gate        ("open" / "closed")
+#   - switch.<device>_crossing   (ON = Tor ZU / Gleis gesperrt, OFF = Freie Fahrt)
+#     -> 100% kompatibel mit /switch/crossing/turn_on|turn_off im Stellwerk!
+#   - light.<device>_wled_torches (2× WS2812B Burgfackeln)
+# =============================================================================
+cover:
+  - platform: template
+    id: gate_cover
+    name: "Gate"
+    device_class: gate
+    optimistic: false
+    open_action:
+      - script.execute: open_gate
+    close_action:
+      - script.execute: close_gate
+
+switch:
+  - platform: template
+    id: crossing_switch
+    name: "Crossing"
+    icon: "mdi:castle"
+    optimistic: false
+    turn_on_action:
+      - script.execute: close_gate
+    turn_off_action:
+      - script.execute: open_gate
+
+  - platform: template
+    id: horn_enabled
+    name: "Horn Sound"
+    icon: "mdi:bugle"
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+
+# Live-Feinjustage der SG90 Endlagen direkt in Home Assistant (im Flash gespeichert!)
+number:
+  - platform: template
+    id: open_position
+    name: "Open Position"
+    icon: "mdi:arrow-up-bold-box-outline"
+    entity_category: config
+    min_value: -100
+    max_value: 100
+    step: 1
+    unit_of_measurement: "%"
+    optimistic: true
+    restore_value: true
+    initial_value: ${open_pos_default}
+    on_value:
+      then:
+        - if:
+            condition:
+              lambda: 'return id(gate_cover).position > 0.5f;'
+            then:
+              - script.execute: open_gate
+
+  - platform: template
+    id: closed_position
+    name: "Closed Position"
+    icon: "mdi:arrow-down-bold-box-outline"
+    entity_category: config
+    min_value: -100
+    max_value: 100
+    step: 1
+    unit_of_measurement: "%"
+    optimistic: true
+    restore_value: true
+    initial_value: ${closed_pos_default}
+    on_value:
+      then:
+        - if:
+            condition:
+              lambda: 'return id(gate_cover).position < 0.5f;'
+            then:
+              - script.execute: close_gate
+
+button:
+  - platform: safe_mode
+    name: "Safe Mode (OTA)"
+    entity_category: diagnostic
+  - platform: restart
+    name: "Neustart"
+    entity_category: diagnostic

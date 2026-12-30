@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="de">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <title>Smart Railway Control Center – Stellwerk v2.29</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
+  <link rel="icon" type="image/png" href="/icon-192.png" />
+  <meta name="theme-color" content="#1B314C" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Stellwerk" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=2.29" />
+</head>
+
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Header / Navigation Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="32" height="32">
+            <rect x="4" y="16" width="24" height="14" rx="4" fill="#D84B55" stroke="#1B314C" stroke-width="2.5" />
+            <rect x="20" y="9" width="12" height="21" rx="3" fill="#6E8CA0" stroke="#1B314C" stroke-width="2.5" />
+            <rect x="8" y="9" width="6" height="8" rx="2" fill="#1B314C" />
+            <circle cx="11" cy="31" r="4.5" fill="#F2B705" stroke="#1B314C" stroke-width="2.5" />
+            <circle cx="24" cy="31" r="4.5" fill="#F2B705" stroke="#1B314C" stroke-width="2.5" />
+            <polygon points="32,24 38,30 32,30" fill="#1B314C" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Stellwerk <span id="app-version-pill" class="version-pill">v2.29</span></h1>
+          <span class="brand-sub">Smart Brio Eisenbahn</span>
+        </div>
+      </div>
+
+      <nav class="main-nav" role="tablist" aria-label="Hauptnavigation">
+        <button class="nav-tab active" data-tab="dashboard" role="tab" aria-selected="true">
+          <span class="tab-icon">🗺️</span><span>Strecke</span>
+        </button>
+        <button class="nav-tab" data-tab="editor" role="tab" aria-selected="false">
+          <span class="tab-icon">🛠️</span><span>Editor</span>
+        </button>
+        <button class="nav-tab" data-tab="rfid" role="tab" aria-selected="false">
+          <span class="tab-icon">📡</span><span>RFID<span class="nav-label-ext"> anlernen</span></span>
+        </button>
+        <button class="nav-tab" data-tab="fleet" role="tab" aria-selected="false">
+          <span class="tab-icon">🚂</span><span>Flotte</span>
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button id="btn-railway-power" class="chip-btn chip-green"
+          title="Gesamte Eisenbahn ein- oder ausschalten">
+          <span id="railway-power-dot" class="status-dot dot-green"></span>
+          <span id="railway-power-label">Bahn AN</span>
+        </button>
+
+        <button id="btn-auto-mode" class="chip-btn chip-ok"
+          title="Eisenbahn-Automatik: alle aktiven Züge fahren automatisch inkl. Laden & Weiterfahrt">
+          <span id="auto-mode-icon">🤖</span>
+          <span id="auto-mode-label">Automatik</span>
+        </button>
+
+        <button id="btn-sim-demo" class="chip-btn chip-green" title="Demo-Zug starten oder pausieren">
+          <span id="sim-demo-icon">▶</span>
+          <span id="sim-demo-label">Demo-Fahrt</span>
+        </button>
+
+        <button id="btn-ambient-music" class="chip-btn chip-ok"
+          title="Kinderfreundliche Hintergrundmusik (Tablet/Laptop) an/aus">
+          <span id="music-toggle-icon">🔇</span>
+          <span id="music-toggle-label">Musik</span>
+        </button>
+
+        <button id="btn-install-pwa" class="chip-btn chip-ok hidden"
+          title="Stellwerk wie eine App auf den Startbildschirm legen">
+          <span>📲</span>
+          <span>Als App</span>
+        </button>
+
+        <div id="mode-indicator" class="mode-pill" title="Aktiver Hardware-Modus">
+          <span class="status-dot dot-blue"></span>
+          <span id="mode-indicator-text">Simulation</span>
+        </div>
+
+        <button id="btn-settings" class="icon-btn" title="Einstellungen, Hub & System">
+          ⚙️
+        </button>
+      </div>
+    </header>
+
+    <!-- Setup-AP Wi-Fi Onboarding Banner (auto-shown when Hub is in AP mode) -->
+    <div id="hub-ap-banner" class="hub-ap-banner hidden" role="status">
+      <span><strong>Setup-Modus aktiv (SmartTrain-Setup)</strong> – verbinde den Hub jetzt mit deinem Heim-WLAN.</span>
+      <button type="button" id="btn-banner-open-wifi" class="comic-btn btn-sm btn-primary">Heim-WLAN einrichten</button>
+    </div>
+
+    <!-- Main View Container -->
+    <main class="views-container">
+      <!-- =========================================================
+           MODUL A & B: HAUPT-DASHBOARD (NO-SCROLL)
+           ========================================================= -->
+      <section id="view-dashboard" class="view active dashboard-layout">
+        <!-- Left / Center: Interactive SVG Map -->
+        <div class="map-panel card">
+          <div class="map-toolbar">
+            <div class="map-title-group">
+              <span class="badge badge-blue">Live-Karte</span>
+              <select id="dashboard-map-select" class="map-preset-select"
+                title="Gespeicherte Karte oder Demo-Anlage wechseln"></select>
+              <button type="button" id="btn-map-fpv" class="comic-btn btn-xs btn-primary"
+                title="Animierte Führerstands-Perspektive aus dem Zug">👁️ Führerstand</button>
+              <span class="map-hint">Klicke auf Weichen, Brücken, Schranken &amp; Attraktionen</span>
+            </div>
+          </div>
+
+          <!-- Safety Banner when Bridge is Open -->
+          <div id="bridge-alert-banner" class="bridge-alert hidden" role="alert">
+            <span>⚠️ Klappbrücke ist OFFEN – Züge stoppen an der Station davor und hupen!</span>
+            <button id="btn-banner-close-bridge" class="comic-btn btn-sm btn-light">Brücke schließen</button>
+          </div>
+
+          <div class="svg-stage" id="dashboard-map-stage">
+            <div class="svg-stage-3d-wrap" id="dashboard-3d-wrap">
+              <svg id="dashboard-svg" class="track-svg" viewBox="0 0 1000 800"
+                preserveAspectRatio="xMidYMid meet"></svg>
+            </div>
+            <div id="fpv-cabin-overlay" class="fpv-overlay hidden">
+              <canvas id="fpv-canvas" class="fpv-canvas"></canvas>
+              <div class="fpv-hud">
+                <span id="fpv-train-name" class="fpv-pill">🚂 Kohlezug #1</span>
+                <span id="fpv-tile-label" class="fpv-pill">Wohnzimmer-Tankstelle</span>
+                <span id="fpv-speed-val" class="fpv-pill fpv-pill-speed">0 %</span>
+                <div class="fpv-hud-actions">
+                  <button type="button" id="btn-fpv-cam-mode" class="comic-btn btn-xs btn-outline"
+                    title="Zwischen Führerstand und freier Panoramasicht wechseln">🎥 Sicht: Kabine</button>
+                  <button type="button" id="btn-fpv-close" class="comic-btn btn-xs btn-secondary">🗺️ Karte</button>
+                </div>
+              </div>
+            </div>
+            <div id="map-context-menu" class="map-context-menu hidden" role="menu" aria-label="Karten-Steuerung"></div>
+          </div>
+
+          <div class="map-footer">
+            <div id="live-ticker" class="live-ticker">
+              <span class="ticker-dot"></span>
+              <span id="live-ticker-text">Bereit – Wähle einen Zug oder starte die Demo-Fahrt!</span>
+            </div>
+            <div class="map-footer-pills">
+              <span id="stat-active-trains" class="mini-pill">🚂 1 Zug</span>
+              <span id="stat-rfid-count" class="mini-pill">📡 11 NFC-Tags</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Train Control Panel (Modul B) -->
+        <aside class="control-panel card">
+          <!-- Train Selector Pills -->
+          <div class="panel-section train-selector-section">
+            <div id="train-selector-list" class="train-pills"></div>
+          </div>
+
+          <!-- Active Train Header & Safety -->
+          <div class="panel-section train-status-bar">
+            <div class="train-identity">
+              <span id="ctrl-train-color" class="train-color-dot"></span>
+              <div>
+                <h2 id="ctrl-train-name">Kohlezug #1</h2>
+                <span id="ctrl-connection-badge" class="conn-status conn-online">● Online · Simulation</span>
+              </div>
+            </div>
+            <div class="train-header-actions">
+              <button id="btn-train-enabled" class="train-enable-btn active"
+                title="Diesen Zug aktivieren oder sperren">
+                <span id="train-enabled-label">✓ Aktiv</span>
+              </button>
+              <button id="btn-emergency-stop" class="not-aus-btn" title="Alle Züge sofort stoppen">
+                🛑 NOT-AUS
+              </button>
+            </div>
+          </div>
+
+          <!-- Drive Controls -->
+          <div class="panel-section drive-section">
+            <details id="ctrl-drive-details" class="ctrl-section-details hub-collapsible" open>
+              <summary class="ctrl-effects-summary hub-collapsible-hdr">
+                <span>🎛️ Fahrpult</span>
+                <span class="hub-collapse-arrow" aria-hidden="true">▾</span>
+              </summary>
+              <div class="hub-collapsible-body ctrl-effects-body">
+            <!-- Active Calibration Banner (only visible during calibration run) -->
+            <div id="ctrl-cal-banner" class="cal-banner hidden">
+              <div class="cal-banner-head">
+                <strong id="ctrl-cal-title">🎯 Kalibrationsfahrt aktiv</strong>
+                <button type="button" id="btn-ctrl-cal-cancel" class="comic-btn btn-xs btn-danger">⏹ Stopp</button>
+              </div>
+              <small id="ctrl-cal-status">Phase 1/4…</small>
+              <div class="cal-progress-track">
+                <div id="ctrl-cal-bar" class="cal-progress-fill" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div class="section-row">
+              <label for="ctrl-speed-slider" class="section-label">Geschwindigkeit</label>
+              <span id="ctrl-speed-value" class="speed-readout">0 %</span>
+            </div>
+            <input type="range" id="ctrl-speed-slider" class="comic-slider" min="0" max="100" value="0" />
+            <div class="speed-presets">
+              <button class="comic-btn btn-xs preset-speed" data-speed="30">🐢 Langsam</button>
+              <button class="comic-btn btn-xs preset-speed" data-speed="60">🚂 Normal</button>
+              <button class="comic-btn btn-xs preset-speed" data-speed="95">⚡ Schnell</button>
+            </div>
+
+            <div class="direction-group">
+              <button id="btn-dir-rev" class="comic-btn dir-btn" data-dir="-1">◀ Zurück</button>
+              <button id="btn-dir-stop" class="comic-btn dir-btn dir-stop" data-dir="0">⏹ Stopp</button>
+              <button id="btn-dir-fwd" class="comic-btn dir-btn" data-dir="1">Vorwärts ▶</button>
+            </div>
+
+            <button id="btn-return-charge" class="comic-btn btn-charge-mode">
+              <span>⚡ Zur Tankstelle fahren</span>
+              <span id="charge-mode-pill" class="toggle-pill">AUS</span>
+            </button>
+
+            <div class="routing-row">
+              <div class="segmented-control routing-toggle" id="routing-mode-group"
+                title="Manuell oder Intelligentes Stellwerk">
+                <button type="button" class="seg-btn" data-routing="manual">🖐️ Manuell</button>
+                <button type="button" class="seg-btn active" data-routing="auto">🧠 Auto</button>
+              </div>
+              <select id="ctrl-target-tile" class="target-select" title="Optionales Ziel für automatisches Routing">
+                <option value="">🎯 Freie Fahrt</option>
+              </select>
+            </div>
+              </div>
+            </details>
+          </div>
+
+          <!-- Effects & Functions (dynamically shown/hidden per train features) -->
+          <div id="ctrl-effects-section" class="panel-section effects-section">
+            <details id="ctrl-effects-details" class="ctrl-effects-details hub-collapsible" open>
+              <summary class="ctrl-effects-summary hub-collapsible-hdr">
+                <span>✨ Dampf, Licht &amp; Sound</span>
+                <span class="hub-collapse-arrow" aria-hidden="true">▾</span>
+              </summary>
+              <div class="hub-collapsible-body ctrl-effects-body">
+            <!-- 1. Vaporizer / Steam (with Sync to driving, chugging & horn!) -->
+            <div id="ctrl-feature-steam" class="effect-row">
+              <span class="effect-label">💨 Dampf <small id="steam-live-state"></small></span>
+              <div class="segmented-control steam-seg" id="steam-mode-group">
+                <button class="seg-btn" data-steam="off">Aus</button>
+                <button class="seg-btn active" data-steam="sync" title="Synchron zu Fahrt, Chug-Sound & Pfeife">⚡
+                  Sync</button>
+                <button class="seg-btn" data-steam="interval">Intervall</button>
+                <button class="seg-btn" data-steam="on">Dauer</button>
+              </div>
+            </div>
+
+            <!-- 2. WS2812 LED Front Headlights (LED 0 & 1) + Cabin/Firebox Light (LED 2) -->
+            <div id="ctrl-feature-light" class="effect-group-box">
+              <div class="effect-control-row">
+                <button id="btn-toggle-light" class="comic-btn effect-toggle-btn" title="Frontscheinwerfer (LED 0 & 1)">
+                  <span>💡 Front</span>
+                  <span id="light-state-pill" class="toggle-pill">AUS</span>
+                </button>
+                <select id="ctrl-light-effect" class="target-select effect-select"
+                  title="Frontscheinwerfer-Effekt wählen">
+                  <option value="Warmes Fahrlicht">☀️ Fahrlicht</option>
+                  <option value="Fernlicht">🔦 Fernlicht</option>
+                  <option value="Frontblinker">✨ Frontblinker</option>
+                  <option value="Doppelblitz">⚡ Doppelblitz</option>
+                  <option value="Warnblinker">⚠️ Warnblinker</option>
+                  <option value="Blaulicht">🚨 Blaulicht</option>
+                  <option value="Regenbogen">🌈 Regenbogen</option>
+                </select>
+              </div>
+              <div class="mini-slider-row">
+                <span class="mini-slider-lbl" title="Front-Helligkeit">☀️</span>
+                <input type="range" id="ctrl-light-brightness" class="mini-range" min="15" max="100" step="5"
+                  value="85" />
+                <span id="light-brightness-val" class="mini-slider-val">85%</span>
+              </div>
+              <div class="effect-control-row" style="margin-top: 6px;">
+                <button id="btn-toggle-cabin" class="comic-btn effect-toggle-btn"
+                  title="Kabinen- / Feuerbüchsenlicht (LED 2)">
+                  <span>🔥 Kabine</span>
+                  <span id="cabin-state-pill" class="toggle-pill">AUS</span>
+                </button>
+                <select id="ctrl-cabin-effect" class="target-select effect-select"
+                  title="Kabinen-Effekt wählen (Kesselfeuer = Ofen-Sound + Dampf)">
+                  <option value="Kesselfeuer">🔥 Kesselfeuer</option>
+                  <option value="Warmes Kabinenlicht">🪔 Kabinenlicht</option>
+                  <option value="Gedimmtes Nachtlicht">🌙 Nachtlicht</option>
+                  <option value="Glühende Kohle">♨️ Glühende Kohle</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- 3. Horn Sound Selector, Trigger, Driving Sound (Chug) & Volume -->
+            <div id="ctrl-feature-sound" class="effect-group-box">
+              <div class="effect-control-row">
+                <select id="ctrl-horn-type" class="target-select effect-select" title="Horn- / Pfeifenton wählen">
+                  <option value="Dampfpfeife">🚂 Dampfpfeife</option>
+                  <option value="Signalhorn">📯 Signalhorn</option>
+                  <option value="Glocke">🔔 Glocke</option>
+                  <option value="Doppelpfiff">⚠️ Doppelpfiff</option>
+                </select>
+                <button id="btn-horn" class="comic-btn btn-horn"
+                  title="Pfeife / Signal auslösen (+ Dampfstoß & Lichthupe)">📣 Pfeife</button>
+                <button id="btn-toggle-sound" class="comic-btn btn-sound-loop"
+                  title="Geschwindigkeits-synchrones Fahrgeräusch an/aus">🔊</button>
+              </div>
+              <div class="mini-slider-row">
+                <span class="mini-slider-lbl" title="Lautstärke (MAX98357A)">🔊</span>
+                <input type="range" id="ctrl-sound-volume" class="mini-range" min="0" max="100" step="5" value="60" />
+                <span id="sound-volume-val" class="mini-slider-val">60%</span>
+              </div>
+            </div>
+              </div>
+            </details>
+          </div>
+
+          <!-- Telemetry -->
+          <div class="panel-section telemetry-section">
+            <details id="ctrl-telemetry-details" class="ctrl-section-details hub-collapsible" open>
+              <summary class="ctrl-effects-summary hub-collapsible-hdr">
+                <span>📊 Status &amp; Akku</span>
+                <span class="hub-collapsible-meta">
+                  <span id="ctrl-battery-summary-pill" class="coords-pill">🔋 --%</span>
+                  <span class="hub-collapse-arrow" aria-hidden="true">▾</span>
+                </span>
+              </summary>
+              <div class="hub-collapsible-body ctrl-effects-body">
+            <div id="ctrl-feature-battery" class="telemetry-battery">
+              <div class="battery-header">
+                <span>🔋 Akku (18650)</span>
+                <span id="ctrl-battery-text">4.02 V</span>
+              </div>
+              <div class="battery-bar-track">
+                <div id="ctrl-battery-fill" class="battery-bar-fill" style="width: 85%"></div>
+              </div>
+            </div>
+
+            <div id="ctrl-telemetry-grid" class="telemetry-grid">
+              <div class="telemetry-box">
+                <span class="tele-label">📡 Letzter NFC-Ort</span>
+                <strong id="ctrl-last-rfid-place">Solar-Tankstelle</strong>
+                <small id="ctrl-last-rfid-meta">04:11:A1:01 · --:--:--</small>
+              </div>
+              <div id="ctrl-safety-box" class="telemetry-box">
+                <span id="ctrl-safety-label" class="tele-label">🛡️ Sicherheit</span>
+                <strong id="ctrl-safety-text" class="text-ok">Bereit</strong>
+                <small id="ctrl-safety-sub">Freie Fahrt</small>
+              </div>
+            </div>
+              </div>
+            </details>
+          </div>
+        </aside>
+      </section>
+
+      <!-- =========================================================
+           MODUL C: STRECKEN-EDITOR
+           ========================================================= -->
+      <section id="view-editor" class="view editor-layout">
+        <!-- Left Palette -->
+        <aside class="editor-palette card">
+          <div class="palette-header">
+            <h3>Bau-Katalog</h3>
+            <span class="hint-pill">Taste R = 45°</span>
+          </div>
+
+          <div class="editor-tools-bar">
+            <button class="tool-btn active" data-tool="select" title="Gleis oder Deko bearbeiten (Standard)">👆 Wählen</button>
+            <button class="tool-btn" data-tool="place" title="Bauteil platzieren">➕ Bauen</button>
+            <button class="tool-btn" data-tool="rotate" title="Um 45° drehen">🔄 Drehen</button>
+            <button class="tool-btn" data-tool="delete" title="Bauteil löschen">🗑️ Löschen</button>
+          </div>
+
+          <!-- Clear Separation Tabs: Track vs. Scenery -->
+          <div class="segmented-control editor-category-tabs" id="editor-category-tabs">
+            <button type="button" class="seg-btn active" data-cat="track">🛤️ Gleisbau</button>
+            <button type="button" class="seg-btn" data-cat="scenery">🌲 Deko & Welt</button>
+          </div>
+
+          <div id="track-palette-wrap" class="palette-tab-pane">
+            <div class="palette-group-title">Schienen, Brücken & Stollen</div>
+            <div id="track-palette-grid" class="palette-grid"></div>
+          </div>
+
+          <div id="scenery-palette-wrap" class="palette-tab-pane hidden">
+            <div class="palette-group-title">Landschaft, Steinbruch & Gebäude</div>
+            <div id="scenery-palette-grid" class="palette-grid palette-scenery"></div>
+          </div>
+
+          <div class="palette-actions">
+            <button id="btn-editor-rotate-preview" class="comic-btn btn-sm btn-secondary">🔄 Ausrichtung: <span
+                id="editor-rot-deg">0°</span></button>
+            <div class="undo-redo-row">
+              <button id="btn-editor-undo" class="comic-btn btn-sm btn-outline" title="Rückgängig (Strg+Z)">↩️ Zurück</button>
+              <button id="btn-editor-redo" class="comic-btn btn-sm btn-outline" title="Wiederholen (Strg+Y)">↪️ Vor</button>
+            </div>
+            <button id="btn-editor-clear" class="comic-btn btn-sm btn-danger-outline">🧹 Leeren</button>
+          </div>
+        </aside>
+
+        <!-- Center Editor Canvas -->
+        <div class="editor-canvas-panel card">
+          <!-- Map Preset & Grid Size Toolbar -->
+          <div class="editor-topbar-controls">
+            <div class="editor-map-manager">
+              <label class="inline-lbl" for="editor-map-select">🗺️ Karte:</label>
+              <select id="editor-map-select" class="map-preset-select"></select>
+              <select id="editor-theme-select" class="map-preset-select" title="Umgebungs-Design dieser Karte ändern">
+                <option value="christmas_living_room">Weihnachten</option>
+                <option value="pirate_island">Piraten-Insel</option>
+                <option value="knight_castle">Ritterburg</option>
+                <option value="alpine_hills">Hügel &amp; Berge</option>
+                <option value="ferris_mine">Riesenrad &amp; Mine</option>
+                <option value="meadow">Grüne Wiese</option>
+              </select>
+              <button type="button" id="btn-editor-save-map" class="comic-btn btn-xs btn-primary"
+                title="Aktuelle Karte unter einem Namen speichern">💾 Speichern</button>
+              <button type="button" id="btn-editor-delete-map" class="comic-btn btn-xs btn-danger-outline hidden"
+                title="Gespeicherte Karte löschen">🗑️</button>
+              <button type="button" id="btn-editor-export-map" class="comic-btn btn-xs btn-secondary"
+                title="Aktuelle Karte als JSON-Datei speichern">⬇️ Export</button>
+              <label class="comic-btn btn-xs btn-outline file-upload-btn" title="Gespeicherte Karte (JSON) laden">
+                ⬆️ Laden
+                <input type="file" id="input-editor-import-map" accept=".json,application/json" hidden />
+              </label>
+            </div>
+
+            <div class="editor-grid-sizer">
+              <span class="inline-lbl">📐 Fläche:</span>
+              <strong id="editor-grid-dims" class="dims-readout">14 × 8</strong>
+              <div class="grid-axis-control">
+                <span class="axis-lbl">Höhe</span>
+                <div class="axis-stepper">
+                  <button type="button" class="axis-step-btn" id="btn-grid-h-plus"
+                    title="Zeile hinzufügen (Höhe vergrößern)">+</button>
+                  <button type="button" class="axis-step-btn" id="btn-grid-h-minus"
+                    title="Zeile entfernen (Höhe verkleinern)">−</button>
+                </div>
+              </div>
+              <div class="grid-axis-control">
+                <span class="axis-lbl">Breite</span>
+                <div class="axis-stepper">
+                  <button type="button" class="axis-step-btn" id="btn-grid-w-plus"
+                    title="Spalte hinzufügen (Breite vergrößern)">+</button>
+                  <button type="button" class="axis-step-btn" id="btn-grid-w-minus"
+                    title="Spalte entfernen (Breite verkleinern)">−</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="editor-validation-bar" class="validation-bar valid">
+            <span id="editor-validation-icon">✅</span>
+            <span id="editor-validation-text">Alle Gleisanschlüsse sind sauber verbunden!</span>
+          </div>
+          <div class="editor-hint-bar">
+            <span><strong>Klick / Ziehen:</strong> Bauen &amp; Verschieben</span>
+            <span><strong>Mausrad / R:</strong> 45° Drehen</span>
+            <span><strong>Rechtsklick:</strong> Löschen</span>
+            <span><strong>Strg+Z / Y:</strong> Rückgängig / Vor</span>
+          </div>
+
+          <div class="svg-stage editor-stage">
+            <svg id="editor-svg" class="track-svg" viewBox="0 0 1400 800" preserveAspectRatio="xMidYMid meet"></svg>
+          </div>
+        </div>
+
+        <!-- Right Inspector (Supports BOTH Track Tiles AND Scenery Items!) -->
+        <aside class="editor-inspector card">
+          <h3>Eigenschaften</h3>
+          <div id="inspector-empty" class="empty-state">
+            <div class="empty-icon">🧩</div>
+            <p>Klicke mit <strong>„Wählen“</strong> auf ein <strong>Gleisstück</strong> oder ein
+              <strong>Deko-Element</strong> (auch aus der Demo!), um alle Eigenschaften zu bearbeiten.</p>
+          </div>
+          <form id="inspector-form" class="inspector-form hidden">
+            <div class="form-row-inline">
+              <span id="insp-type-badge" class="badge badge-blue">Gerade</span>
+              <span id="insp-coords" class="coords-pill">Feld (0, 0)</span>
+            </div>
+
+            <label class="field">
+              <span>Anzeigename</span>
+              <input type="text" id="insp-label" placeholder="z. B. Hängebrücke Fenster" />
+            </label>
+
+            <div class="form-two-col">
+              <label class="field">
+                <span>Segmentlänge (cm)</span>
+                <input type="number" id="insp-length" min="5" max="200" step="0.1" />
+              </label>
+              <label class="field">
+                <span>Höhe / Ebene (cm)</span>
+                <input type="number" id="insp-elevation" min="-6" max="20" step="0.5" value="0" />
+              </label>
+            </div>
+
+            <label class="field">
+              <span>RFID / NFC UID</span>
+              <input type="text" id="insp-rfid" placeholder="z. B. 04:A2:1F:89 (optional)" />
+            </label>
+
+            <label class="field hidden" id="insp-branch-field">
+              <span>Standard-Weichenstellung</span>
+              <select id="insp-branch">
+                <option value="straight">Geradeaus</option>
+                <option value="diverge">Abzweig</option>
+              </select>
+            </label>
+
+            <div id="insp-crossing-field" class="inspector-hw-fields hidden">
+              <label class="field">
+                <span>Gleisschranken-Stellung</span>
+                <select id="insp-crossing-state">
+                  <option value="open">Offen (Gleis frei · WLED Grün)</option>
+                  <option value="closed">Geschlossen (Gleis gesperrt · WLED Rot)</option>
+                </select>
+              </label>
+              <label class="comic-check">
+                <input type="checkbox" id="insp-crossing-auto" />
+                <span>🤖 Werkstor-Automatik (öffnet automatisch bei Zug)</span>
+              </label>
+            </div>
+
+            <div id="insp-hw-fields" class="inspector-hw-fields hidden">
+              <label class="field">
+                <span id="insp-hw-url-label">Geräte-Adresse (Hub · optional)</span>
+                <input type="text" id="insp-esphome-url" placeholder="z. B. http://weiche-1.local" />
+              </label>
+            </div>
+
+            <div class="field">
+              <span>Nachfolge-Verbindungen (automatisch erkannt)</span>
+              <div id="insp-connections" class="connections-list"></div>
+            </div>
+
+            <div class="inspector-btn-row">
+              <button type="button" id="btn-insp-rotate" class="comic-btn btn-sm btn-secondary">🔄 45° drehen</button>
+              <button type="button" id="btn-insp-delete" class="comic-btn btn-sm btn-danger">🗑️ Entfernen</button>
+            </div>
+          </form>
+
+          <!-- Scenery / Deco Inspector Form -->
+          <form id="inspector-scenery-form" class="inspector-form hidden">
+            <div class="form-row-inline">
+              <span id="insp-sc-badge" class="badge badge-green">🌲 Deko-Objekt</span>
+              <span id="insp-sc-coords" class="coords-pill">Feld (0, 0)</span>
+            </div>
+
+            <label class="field">
+              <span>Anzeigename</span>
+              <input type="text" id="insp-sc-label" placeholder="z. B. Tiefer Steinbruch Nord" />
+            </label>
+
+            <label class="field">
+              <span>Deko-Typ ändern</span>
+              <select id="insp-sc-type"></select>
+            </label>
+
+            <div class="form-two-col">
+              <label class="field">
+                <span>Stil / Variante</span>
+                <select id="insp-sc-rotation">
+                  <option value="0">Stil 1 (Standard)</option>
+                  <option value="90">Stil 2</option>
+                  <option value="180">Stil 3</option>
+                  <option value="270">Stil 4</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Größe (<span id="insp-sc-scale-val">100%</span>)</span>
+                <input type="range" id="insp-sc-scale" class="comic-slider" min="60" max="220" step="5" value="100" />
+              </label>
+            </div>
+
+            <div class="form-two-col">
+              <label class="field">
+                <span>Versatz X (<span id="insp-sc-ox-val">0</span>)</span>
+                <input type="range" id="insp-sc-ox" class="comic-slider" min="-40" max="40" step="2" value="0" />
+              </label>
+              <label class="field">
+                <span>Versatz Y (<span id="insp-sc-oy-val">0</span>)</span>
+                <input type="range" id="insp-sc-oy" class="comic-slider" min="-40" max="40" step="2" value="0" />
+              </label>
+            </div>
+
+            <div class="inspector-btn-row">
+              <button type="button" id="btn-insp-sc-rotate" class="comic-btn btn-sm btn-secondary">🔀 Stil
+                wechseln</button>
+              <button type="button" id="btn-insp-sc-delete" class="comic-btn btn-sm btn-danger">🗑️ Deko
+                löschen</button>
+            </div>
+          </form>
+        </aside>
+      </section>
+
+      <!-- =========================================================
+           MODUL D: RFID / NFC ANLERN-MENÜ
+           ========================================================= -->
+      <section id="view-rfid" class="view rfid-layout">
+        <div class="rfid-top-grid">
+          <!-- Interactive Map Picker -->
+          <div class="card rfid-map-card">
+            <div class="card-head">
+              <h3>1. Gleisstück auf der Karte wählen</h3>
+              <span id="rfid-selected-tile-badge" class="badge badge-yellow">Kein Gleis gewählt</span>
+            </div>
+            <div class="svg-stage rfid-stage">
+              <svg id="rfid-svg" class="track-svg" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid meet"></svg>
+            </div>
+          </div>
+
+          <!-- Live Scanner Feed & Assign Workflow -->
+          <div class="card rfid-scanner-card">
+            <div class="card-head">
+              <h3>2. NFC-Sticker scannen & zuweisen</h3>
+              <span class="badge badge-yellow">Anlernmodus</span>
+            </div>
+
+            <div id="scanner-feed-box" class="scanner-feed waiting">
+              <div class="scanner-pulse">📡</div>
+              <div class="scanner-info">
+                <span id="scanner-status-label" class="scanner-label">Warte auf RFID-Scan…</span>
+                <code id="scanner-uid-display" class="uid-code">--:--:--:--</code>
+                <small id="scanner-meta">Fahre mit einer Lok über den NTAG213-Sticker oder nutze den Simulator.</small>
+              </div>
+            </div>
+
+            <div class="rfid-assign-form">
+              <label class="field">
+                <span>Gewähltes Gleisstück</span>
+                <select id="rfid-tile-select"></select>
+              </label>
+
+              <label class="field">
+                <span>UID (automatisch vom Scanner oder manuell)</span>
+                <input type="text" id="rfid-uid-input" placeholder="04:A2:1F:89" />
+              </label>
+
+              <div class="rfid-action-btns">
+                <button id="btn-rfid-assign" class="comic-btn btn-primary">✅ UID zuweisen</button>
+                <button id="btn-rfid-sim-unknown" class="comic-btn btn-yellow">🎲 Unbekannten NFC-Tag
+                  simulieren</button>
+              </div>
+            </div>
+
+            <!-- NFC Tag Programming Guide & Built-in Code Generator / Web-NFC Writer (collapsible, collapsed by default) -->
+            <details class="nfc-writer-box">
+              <summary class="nfc-writer-head">
+                <strong>🏷️ Anleitung: Neue NFC-Tags (NTAG213) einrichten</strong>
+                <span class="badge badge-blue nfc-toggle-hint">Anleitung <span class="nfc-toggle-arrow">▾</span></span>
+              </summary>
+              <div class="nfc-ways-grid">
+                <div class="nfc-way-item">
+                  <strong>1️⃣ Direkt-Scan (Ohne App – empfohlen!)</strong>
+                  <p>Jeder neue NTAG213-Sticker hat ab Werk eine eindeutige Hardware-UID. Einfach unter die Schiene
+                    kleben, Lok darüberfahren → die UID erscheint oben im Scanner → <em>„UID zuweisen“</em> klicken!</p>
+                </div>
+                <div class="nfc-way-item">
+                  <strong>2️⃣ Optional: Tag-Speicher beschreiben (App / Web-NFC)</strong>
+                  <p>Zum Beschriften von Tags mit Gleis-Code (z. B. per App <em>„NFC Tools“</em> als Text-Record oder
+                    direkt via Android-Chrome):</p>
+                  <div class="nfc-code-row">
+                    <code id="rfid-ndef-payload" class="uid-code nfc-payload-code">SRCC|t_2_1|Solar-Tankstelle</code>
+                    <button type="button" id="btn-rfid-copy-code" class="comic-btn btn-xs btn-secondary"
+                      title="Tag-Code für NFC Tools App kopieren">📋 Kopieren</button>
+                    <button type="button" id="btn-rfid-webnfc-write" class="comic-btn btn-xs btn-primary"
+                      title="Direkt über Browser Web-NFC auf Sticker schreiben (Android Chrome)">📲 Web-NFC
+                      schreiben</button>
+                  </div>
+                </div>
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <!-- Assigned Tags Table -->
+        <div class="card rfid-table-card">
+          <div class="card-head">
+            <h3>Zugeordnete RFID / NFC-Tags</h3>
+            <span id="rfid-table-count" class="mini-pill">0 Tags</span>
+          </div>
+          <div class="table-scroll">
+            <table class="comic-table">
+              <thead>
+                <tr>
+                  <th>NFC UID</th>
+                  <th>Streckenteil-Name</th>
+                  <th>Typ</th>
+                  <th>Position</th>
+                  <th>Aktionen</th>
+                </tr>
+              </thead>
+              <tbody id="rfid-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           MODUL E: ZUG-VERWALTUNG (FLOTTE)
+           ========================================================= -->
+      <section id="view-fleet" class="view fleet-layout">
+        <div class="card fleet-list-card">
+          <div class="card-head" style="flex-wrap:wrap; gap:8px;">
+            <h3>Meine Zug-Flotte</h3>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" id="btn-pair-train" class="comic-btn btn-sm btn-yellow" title="Neuen Zug auf das Ladegleis stellen & automatisch koppeln">🔗 Zug koppeln</button>
+              <button id="btn-new-train" class="comic-btn btn-sm btn-primary">➕ Neuer Zug</button>
+            </div>
+          </div>
+          <div id="hub-pair-banner" class="bridge-alert hidden" style="margin:8px 0;" role="status">
+            <span id="hub-pair-banner-text">🔗 Kopplungsmodus aktiv – neuen Zug jetzt auf das Ladegleis stellen! (60s)</span>
+            <button type="button" id="btn-pair-cancel" class="comic-btn btn-xs btn-light">Abbrechen</button>
+          </div>
+          <div id="fleet-cards-grid" class="fleet-cards-grid"></div>
+        </div>
+
+        <details id="fleet-edit-details" class="card fleet-form-card hub-collapsible">
+          <summary class="card-head hub-collapsible-hdr">
+            <h3 id="fleet-form-title">✏️ Zug bearbeiten</h3>
+            <span class="hub-collapse-arrow" aria-hidden="true">▾</span>
+          </summary>
+          <div class="hub-collapsible-body">
+          <form id="fleet-form" class="fleet-form">
+            <input type="hidden" id="fleet-id" />
+
+            <label class="field">
+              <span>Name des Zuges</span>
+              <input type="text" id="fleet-name" required placeholder="z. B. Dampflok #1" />
+            </label>
+
+            <div class="form-two-col">
+              <label class="field">
+                <span>Modell / Typ</span>
+                <select id="fleet-type">
+                  <option value="coal_steam">🚂🚃 2-Wagen Kohlezug</option>
+                  <option value="steam">🚂 Dampflok</option>
+                  <option value="express">🚄 Schnellzug</option>
+                  <option value="cargo">🚃 Güterlok</option>
+                  <option value="diesel">🚆 Diesellok</option>
+                </select>
+              </label>
+
+              <label class="field">
+                <span>Farbe auf der Karte</span>
+                <div class="color-picker-row">
+                  <input type="color" id="fleet-color" value="#D84B55" />
+                  <div class="color-swatches" id="fleet-color-swatches">
+                    <button type="button" class="swatch" data-color="#D84B55" style="background:#D84B55"
+                      title="Seidenrot"></button>
+                    <button type="button" class="swatch" data-color="#4A7A9B" style="background:#4A7A9B"
+                      title="Taubenblau"></button>
+                    <button type="button" class="swatch" data-color="#2FB36D" style="background:#2FB36D"
+                      title="Lok-Grün"></button>
+                    <button type="button" class="swatch" data-color="#E69A1E" style="background:#E69A1E"
+                      title="Sonnengelb"></button>
+                    <button type="button" class="swatch" data-color="#7B5EA7" style="background:#7B5EA7"
+                      title="Violett"></button>
+                  </div>
+                </div>
+              </label>
+            </div>
+
+            <label class="field">
+              <span>Lok-ID / mDNS-Präfix</span>
+              <input type="text" id="fleet-prefix" required placeholder="z. B. lok_1 (→ lok-1.local)" />
+            </label>
+
+            <!-- Adaptive Physics & Calibration Box (collapsible) -->
+            <details id="fleet-physics-box" class="physics-box hub-collapsible">
+              <summary class="physics-box-head hub-collapsible-hdr">
+                <span class="physics-title">🧠 Adaptives Fahr-Modell &amp; Kalibrierung</span>
+                <span class="hub-collapsible-meta">
+                  <span id="fleet-model-badge" class="badge badge-yellow">Lernt automatisch</span>
+                  <span class="hub-collapse-arrow" aria-hidden="true">▾</span>
+                </span>
+              </summary>
+              <div class="hub-collapsible-body physics-collapse-body">
+
+              <label class="comic-check physics-autolearn">
+                <input type="checkbox" id="fleet-autolearn" checked />
+                <span>Dauerhaft selbstlernend (korrigiert Faktoren bei jedem RFID-Tag)</span>
+              </label>
+
+              <div id="fleet-cal-progress-wrap" class="cal-progress-inline hidden">
+                <small id="fleet-cal-status">Kalibrationsfahrt läuft…</small>
+                <div class="cal-progress-track">
+                  <div id="fleet-cal-bar" class="cal-progress-fill" style="width: 0%"></div>
+                </div>
+              </div>
+
+              <div id="fleet-physics-stats" class="physics-stats-grid">
+                <div class="phys-stat"><span>Max / 50%</span><strong id="phys-vmax">28 / 14 cm/s</strong></div>
+                <div class="phys-stat"><span>Anfahr-PWM</span><strong id="phys-deadzone">14 %</strong></div>
+                <div class="phys-stat"><span>Kurven-Verlust</span><strong id="phys-curve">-12 %</strong></div>
+                <div class="phys-stat"><span>Steigung / Gefälle</span><strong id="phys-grade">1.35 / 0.85</strong></div>
+                <div class="phys-stat"><span>Beschleunigung</span><strong id="phys-accel">18 cm/s²</strong></div>
+                <div class="phys-stat"><span>Genauigkeit</span><strong id="phys-accuracy">0 Messungen</strong></div>
+              </div>
+
+              <div class="physics-actions">
+                <button type="button" id="btn-fleet-calibrate" class="comic-btn btn-sm btn-yellow">🎯 Kalibrationsfahrt
+                  starten</button>
+                <button type="button" id="btn-fleet-reset-model" class="comic-btn btn-sm btn-outline">♻️
+                  Zurücksetzen</button>
+              </div>
+              </div>
+            </details>
+
+            <label class="field">
+              <span>Direkte Lok-IP / URL <small>(optional · sonst automatisch über Lok-ID)</small></span>
+              <input type="text" id="fleet-esphome-url" placeholder="z. B. http://lok-1.local" />
+            </label>
+
+            <label class="field">
+              <span>Start-Gleis auf der Karte</span>
+              <select id="fleet-start-tile"></select>
+            </label>
+
+            <div class="field">
+              <span>Verbaute Hardware-Features (XIAO ESP32-C6)</span>
+              <div class="checkbox-grid">
+                <label class="comic-check"><input type="checkbox" id="feat-steam" checked /> 💨
+                  Ultraschall-Verdampfer</label>
+                <label class="comic-check"><input type="checkbox" id="feat-light" checked /> 💡 WS2812 Licht</label>
+                <label class="comic-check"><input type="checkbox" id="feat-sound" checked /> 📣 Sound / Pfeife</label>
+                <label class="comic-check"><input type="checkbox" id="feat-battery" checked /> 🔋 18650
+                  Akku-Sensor</label>
+              </div>
+            </div>
+
+            <div class="fleet-form-actions">
+              <button type="submit" class="comic-btn btn-primary">💾 Zug speichern</button>
+              <button type="button" id="btn-fleet-delete" class="comic-btn btn-danger">🗑️ Zug löschen</button>
+            </div>
+          </form>
+          </div>
+        </details>
+      </section>
+    </main>
+  </div>
+
+  <!-- =========================================================
+       HUB OFFLINE / NO CONNECTION OVERLAY
+       ========================================================= -->
+  <div id="hub-offline-overlay" class="hub-offline-overlay hidden" role="dialog" aria-modal="true"
+    aria-labelledby="hub-offline-title">
+    <div class="hub-offline-card card">
+      <div class="hub-offline-hero" aria-hidden="true">
+        <svg viewBox="0 0 220 118" width="220" height="118">
+          <g class="hub-offline-signal">
+            <path d="M148 34 A22 22 0 0 1 178 34" fill="none" stroke="#D84B55" stroke-width="4" stroke-linecap="round" opacity="0.9" />
+            <path d="M138 22 A36 36 0 0 1 188 22" fill="none" stroke="#D84B55" stroke-width="3.5" stroke-linecap="round" opacity="0.55" />
+            <line x1="150" y1="14" x2="176" y2="40" stroke="#1B314C" stroke-width="4" stroke-linecap="round" />
+          </g>
+          <circle cx="163" cy="48" r="5" fill="#D84B55" stroke="#1B314C" stroke-width="2.5" />
+          <rect x="20" y="96" width="180" height="8" rx="4" fill="#D7AE70" stroke="#1B314C" stroke-width="2.5" />
+          <rect x="44" y="54" width="74" height="32" rx="10" fill="#D84B55" stroke="#1B314C" stroke-width="3" />
+          <rect x="96" y="34" width="42" height="52" rx="9" fill="#6E8CA0" stroke="#1B314C" stroke-width="3" />
+          <rect x="104" y="42" width="26" height="20" rx="5" fill="#DCE7EF" stroke="#1B314C" stroke-width="2.5" />
+          <rect x="54" y="34" width="16" height="22" rx="4" fill="#1B314C" />
+          <circle cx="62" cy="24" r="7" fill="#DCE7EF" stroke="#97B3C6" stroke-width="2" />
+          <circle cx="75" cy="14" r="5" fill="#EDF3F7" stroke="#97B3C6" stroke-width="1.5" />
+          <polygon points="138,70 154,86 138,86" fill="#1B314C" />
+          <circle cx="62" cy="88" r="11" fill="#F2B705" stroke="#1B314C" stroke-width="3" />
+          <circle cx="62" cy="88" r="3.5" fill="#1B314C" />
+          <circle cx="114" cy="88" r="11" fill="#F2B705" stroke="#1B314C" stroke-width="3" />
+          <circle cx="114" cy="88" r="3.5" fill="#1B314C" />
+          <path d="M111 52 Q117 56 123 52" fill="none" stroke="#1B314C" stroke-width="2.2" stroke-linecap="round" />
+        </svg>
+      </div>
+
+      <div id="hub-offline-pill" class="hub-offline-pill">
+        <span class="hub-offline-dot" aria-hidden="true"></span>
+        <span>Hub nicht erreichbar</span>
+      </div>
+
+      <h2 id="hub-offline-title">Keine Verbindung zum Hub</h2>
+      <p class="hub-offline-sub">
+        Das Stellwerk wartet auf <code id="hub-offline-url">http://eisenbahn.local</code>
+      </p>
+      <p id="hub-offline-status" class="hub-offline-status">
+        Verbindungsversuch läuft automatisch…
+      </p>
+
+      <ul class="hub-offline-tips">
+        <li><strong>Stromversorgung prüfen:</strong> 5V-USB-Netzteil am Ladegleis-Hub angeschlossen?</li>
+        <li><strong>Display &amp; Status-LED:</strong> Zeigt der Hub die IP-Adresse oder das Setup-WLAN?</li>
+        <li><strong>Netzwerk:</strong> Befindet sich dieses Gerät im selben WLAN wie der Hub?</li>
+      </ul>
+
+      <div class="hub-offline-actions">
+        <button type="button" id="btn-hub-offline-retry" class="comic-btn btn-primary">🔄 Jetzt neu verbinden</button>
+        <button type="button" id="btn-hub-offline-sim" class="comic-btn btn-secondary">🎮 Simulations-Modus</button>
+        <button type="button" id="btn-hub-offline-settings" class="comic-btn btn-outline">⚙️ Hub-Einstellungen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       SETTINGS & HARDWARE / BACKUP MODAL
+       ========================================================= -->
+  <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true"
+    aria-labelledby="settings-title">
+    <div class="modal-card card">
+      <div class="modal-header">
+        <h2 id="settings-title">⚙️ Einstellungen & Hub-Steuerung</h2>
+        <button id="btn-close-settings" class="icon-btn" aria-label="Schließen">✖</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="settings-section">
+          <h3>Betriebsmodus</h3>
+          <div class="mode-selector">
+            <label class="mode-option">
+              <input type="radio" name="hw-mode" value="simulation" checked />
+              <div>
+                <strong>🎮 Simulations-Modus</strong>
+                <small>Virtuelle Züge, echte RFID-Events, Akku- & Dampf-Simulation, Brücken-Test.</small>
+              </div>
+            </label>
+            <label class="mode-option">
+              <input type="radio" name="hw-mode" value="hub" />
+              <div>
+                <strong>⚡ Ladegleis-Hub (ESP32-C6)</strong>
+                <small>Verbindet sich direkt mit dem Display-Hub im Ladegleis und steuert alle Loks, Weichen &amp; Schranken lokal.</small>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div id="hub-settings-fields" class="settings-section hidden">
+          <h3>⚡ Ladegleis-Hub (Waveshare ESP32-C6-LCD-1.47)</h3>
+          <div class="ha-actions-row">
+            <span id="hub-rail-readout" class="ha-test-status">Ladeschiene: nicht verbunden</span>
+          </div>
+
+          <details id="hub-hw-card" class="hub-wifi-card hub-collapsible" style="margin-top:8px;">
+            <summary class="hub-wifi-card-hdr hub-collapsible-hdr">
+              <strong>🖥️ Display &amp; Ladeschiene (manuell)</strong>
+              <span class="hub-collapsible-meta">
+                <span id="hub-display-readout" class="coords-pill">Display: –</span>
+                <span class="hub-collapse-arrow" aria-hidden="true">▾</span>
+              </span>
+            </summary>
+            <div class="hub-collapsible-body">
+              <div class="ha-actions-row" style="flex-wrap:wrap; gap:6px;">
+                <button type="button" id="btn-hub-wake-rail" class="comic-btn btn-xs btn-secondary" title="5V für 30s einschalten (z. B. tiefentladener Akku)">⚡ 5V Wecken (30s)</button>
+                <button type="button" id="btn-hub-off-rail" class="comic-btn btn-xs btn-outline hidden">⏹ 5V Aus</button>
+                <button type="button" id="btn-hub-reset-rail" class="comic-btn btn-xs btn-warning hidden">⚡ Kurzschluss löschen</button>
+              </div>
+              <div class="ha-actions-row" style="margin-top:8px; flex-wrap:wrap; gap:6px;">
+                <button type="button" id="btn-hub-scr-dash" class="comic-btn btn-xs btn-secondary">📊 Dashboard</button>
+                <button type="button" id="btn-hub-scr-qr" class="comic-btn btn-xs btn-outline">📱 QR-Code</button>
+                <button type="button" id="btn-hub-display-toggle" class="comic-btn btn-xs btn-outline">🌙 Display Aus</button>
+              </div>
+            </div>
+          </details>
+
+          <details id="hub-wifi-card" class="hub-wifi-card hub-collapsible">
+            <summary class="hub-wifi-card-hdr hub-collapsible-hdr">
+              <strong>📶 Heim-WLAN &amp; Hub-Adresse</strong>
+              <span class="hub-collapsible-meta">
+                <span id="hub-wifi-mode-pill" class="coords-pill">AP / STA</span>
+                <span class="hub-collapse-arrow" aria-hidden="true">▾</span>
+              </span>
+            </summary>
+            <div class="hub-collapsible-body">
+              <label class="field" style="margin-bottom:8px;">
+                <span>Hub URL <small>(leer lassen = automatische Erkennung auf diesem Host)</small></span>
+                <input type="url" id="set-hub-url" placeholder="http://eisenbahn.local" />
+              </label>
+              <div class="hub-wifi-scan-row">
+                <button type="button" id="btn-hub-wifi-scan" class="comic-btn btn-sm btn-secondary">WLANs suchen</button>
+                <select id="set-hub-wifi-scan-select" class="hub-wifi-select" aria-label="Gefundene WLAN-Netzwerke">
+                  <option value="">Gefundenes WLAN wählen…</option>
+                </select>
+              </div>
+              <div class="form-two-col" style="margin-top:8px;">
+                <label class="field">
+                  <span>WLAN-Name (SSID)</span>
+                  <input type="text" id="set-hub-wifi-ssid" placeholder="z. B. FRITZ!Box 7590" autocomplete="off" />
+                </label>
+                <label class="field">
+                  <span>WLAN-Passwort</span>
+                  <div class="hub-wifi-pw-wrap">
+                    <input type="password" id="set-hub-wifi-pass" placeholder="Passwort eingeben" autocomplete="off" />
+                    <button type="button" id="btn-hub-wifi-toggle-pw" class="comic-btn btn-xs btn-outline" aria-label="Passwort anzeigen">Zeigen</button>
+                  </div>
+                </label>
+              </div>
+              <div class="hub-wifi-actions">
+                <button type="button" id="btn-hub-wifi-save" class="comic-btn btn-sm btn-primary">Mit Heimnetz verbinden &amp; neu starten</button>
+                <span id="hub-wifi-status" class="hub-wifi-status"></span>
+              </div>
+            </div>
+          </details>
+
+          <details id="hub-ota-card" class="hub-wifi-card hub-collapsible" style="margin-top:10px;">
+            <summary class="hub-wifi-card-hdr hub-collapsible-hdr">
+              <strong>⬆️ Hub OTA-Update (Firmware / Web-UI)</strong>
+              <span class="hub-collapsible-meta">
+                <span class="coords-pill">Port 3232 · Dual-OTA</span>
+                <span class="hub-collapse-arrow" aria-hidden="true">▾</span>
+              </span>
+            </summary>
+            <div class="hub-collapsible-body">
+              <div class="form-two-col" style="margin-top:6px;">
+                <label class="field">
+                  <span>Update-Ziel</span>
+                  <select id="set-hub-ota-target">
+                    <option value="firmware">Firmware (firmware.bin)</option>
+                    <option value="fs">Web-Oberfläche (littlefs.bin)</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>OTA-Passwort</span>
+                  <input type="password" id="set-hub-ota-pass" placeholder="eisenbahn-ota" autocomplete="off" />
+                </label>
+              </div>
+              <div class="ha-actions-row" style="margin-top:8px; flex-wrap:wrap; gap:8px;">
+                <input type="file" id="input-hub-ota-file" accept=".bin" style="max-width:220px;" />
+                <button type="button" id="btn-hub-ota-upload" class="comic-btn btn-sm btn-secondary">⬆️ Hochladen &amp; Flashen</button>
+                <span id="hub-ota-status" class="hub-wifi-status"></span>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <div class="settings-section">
+          <h3>🤖 Automatik &amp; Auto-Laden</h3>
+          <label class="comic-check">
+            <input type="checkbox" id="set-auto-charge" checked />
+            <span>⚡ Züge fahren bei niedrigem Akku automatisch zur Lade-Tankstelle</span>
+          </label>
+
+          <details class="hub-wifi-card hub-collapsible" style="margin-top:10px;">
+            <summary class="hub-wifi-card-hdr hub-collapsible-hdr">
+              <strong>⚙️ Lade- &amp; Tempo-Grenzwerte</strong>
+              <span class="hub-collapse-arrow" aria-hidden="true">▾</span>
+            </summary>
+            <div class="hub-collapsible-body">
+              <div class="form-two-col">
+                <label class="field">
+                  <span>Laden starten ab (%)</span>
+                  <input type="number" id="set-low-battery-pct" min="5" max="50" step="5" value="20" />
+                </label>
+                <label class="field">
+                  <span>Automatik weiterfahren ab (%)</span>
+                  <input type="number" id="set-charge-resume-pct" min="60" max="100" step="5" value="95" />
+                </label>
+              </div>
+              <label class="field" style="margin-top:8px;">
+                <span>Automatik-Tempo (%)</span>
+                <input type="number" id="set-auto-cruise-speed" min="25" max="95" step="5" value="55" />
+              </label>
+            </div>
+          </details>
+
+          <details id="hub-sched-card" class="sched-card hub-collapsible">
+            <summary class="sched-card-hdr hub-collapsible-hdr">
+              <strong>🗓️ Zeitplan &amp; Vorladen (24/7)</strong>
+              <span class="hub-collapsible-meta">
+                <span id="hub-sched-status" class="sched-status-pill">🕒 Hub-Zeit: --:--</span>
+                <span class="hub-collapse-arrow" aria-hidden="true">▾</span>
+              </span>
+            </summary>
+            <div class="hub-collapsible-body">
+              <label class="comic-check" style="margin-bottom:8px;">
+                <input type="checkbox" id="set-sched-enabled" />
+                <span>Autarken Zeitplan auf dem Hub aktivieren (läuft 24/7 direkt auf dem Hub)</span>
+              </label>
+
+              <div class="sched-window-row">
+                <label class="comic-check sched-win-toggle">
+                  <input type="checkbox" id="set-sched-w1-en" checked />
+                  <span>Fenster 1</span>
+                </label>
+                <input type="time" id="set-sched-w1-start" value="08:00" />
+                <span>bis</span>
+                <input type="time" id="set-sched-w1-end" value="09:00" />
+              </div>
+
+              <div class="sched-window-row">
+                <label class="comic-check sched-win-toggle">
+                  <input type="checkbox" id="set-sched-w2-en" />
+                  <span>Fenster 2</span>
+                </label>
+                <input type="time" id="set-sched-w2-start" value="16:00" />
+                <span>bis</span>
+                <input type="time" id="set-sched-w2-end" value="17:00" />
+              </div>
+
+              <div class="sched-days-row" id="sched-days-row" aria-label="Wochentage">
+                <label class="sched-day-chip"><input type="checkbox" data-day="1" checked /><span>Mo</span></label>
+                <label class="sched-day-chip"><input type="checkbox" data-day="2" checked /><span>Di</span></label>
+                <label class="sched-day-chip"><input type="checkbox" data-day="3" checked /><span>Mi</span></label>
+                <label class="sched-day-chip"><input type="checkbox" data-day="4" checked /><span>Do</span></label>
+                <label class="sched-day-chip"><input type="checkbox" data-day="5" checked /><span>Fr</span></label>
+                <label class="sched-day-chip"><input type="checkbox" data-day="6" checked /><span>Sa</span></label>
+                <label class="sched-day-chip"><input type="checkbox" data-day="0" checked /><span>So</span></label>
+              </div>
+
+              <div class="form-two-col" style="margin-top:8px;">
+                <label class="field">
+                  <span>Vorladen vor Start (Min)</span>
+                  <input type="number" id="set-sched-precharge" min="0" max="180" step="5" value="45" />
+                </label>
+                <label class="field">
+                  <span>Mindestabstand (Blöcke)</span>
+                  <input type="number" id="set-sched-spacing" min="1" max="4" step="1" value="1" />
+                </label>
+              </div>
+              <label class="comic-check" style="margin-top:6px;">
+                <input type="checkbox" id="set-sched-autoswitches" checked />
+                <span>🔀 Weichen &amp; Schranken automatisch stellen (Block-Reservierung)</span>
+              </label>
+            </div>
+          </details>
+        </div>
+
+        <details id="hub-sleep-card" class="hub-wifi-card hub-collapsible" style="margin-top:0;">
+          <summary class="hub-wifi-card-hdr hub-collapsible-hdr">
+            <strong>🌙 Energie- &amp; Schlafmodus (Hub &amp; Züge)</strong>
+            <span class="hub-collapsible-meta">
+              <span class="coords-pill">Hub &amp; Züge</span>
+              <span class="hub-collapse-arrow" aria-hidden="true">▾</span>
+            </span>
+          </summary>
+          <div class="hub-collapsible-body">
+            <div class="form-two-col">
+              <label class="field">
+                <span>Hub-Display Auto-Aus (Min · 0 = immer an)</span>
+                <input type="number" id="set-hub-disp-sleep-min" min="0" max="60" step="1" value="5" />
+              </label>
+              <label class="field" style="justify-content:flex-end;">
+                <label class="comic-check">
+                  <input type="checkbox" id="set-hub-sleep-poweroff" checked />
+                  <span>Display bei „Bahn AUS“ / Pause abdunkeln</span>
+                </label>
+              </label>
+            </div>
+            <label class="comic-check" style="margin-top:8px;">
+              <input type="checkbox" id="set-train-sleep-enabled" checked />
+              <span>🚂 Züge bei Leerlauf in Deep Sleep schicken (10× längere Standby-Akkulaufzeit)</span>
+            </label>
+            <div class="form-two-col" style="margin-top:8px;">
+              <label class="field">
+                <span>Zug-Leerlauf bis Schlaf (Min)</span>
+                <input type="number" id="set-train-idle-min" min="1" max="60" step="1" value="5" />
+              </label>
+              <label class="field">
+                <span>Aufwach-Check-in Intervall (Sek)</span>
+                <input type="number" id="set-train-wake-sec" min="10" max="600" step="5" value="30" />
+              </label>
+            </div>
+            <div class="ha-actions-row" style="margin-top:8px; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+              <label class="comic-check">
+                <input type="checkbox" id="set-train-sleep-poweroff" checked />
+                <span>Bei „Bahn AUS“ / Pause sofort schlafen</span>
+              </label>
+              <button type="button" id="btn-hub-wake-trains" class="comic-btn btn-xs btn-secondary">☀️ Alle Züge wecken</button>
+            </div>
+          </div>
+        </details>
+
+        <details class="hub-wifi-card hub-collapsible" style="margin-top:0;">
+          <summary class="hub-wifi-card-hdr hub-collapsible-hdr">
+            <strong>♻️ System zurücksetzen</strong>
+            <span class="hub-collapse-arrow" aria-hidden="true">▾</span>
+          </summary>
+          <div class="hub-collapsible-body">
+            <div class="backup-btn-row">
+              <button type="button" id="btn-factory-reset" class="comic-btn btn-sm btn-danger-outline">♻️
+                Werkseinstellungen</button>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <div class="modal-footer">
+        <button id="btn-save-settings" class="comic-btn btn-primary">💾 Einstellungen speichern</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PWA Home-Screen Install Guide Modal -->
+  <div id="pwa-install-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pwa-install-title">
+    <div class="modal-card card" style="max-width:440px;">
+      <div class="modal-header">
+        <h2 id="pwa-install-title">📲 Stellwerk als App nutzen</h2>
+        <button id="btn-close-pwa-modal" class="icon-btn" aria-label="Schließen">✖</button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:12px;">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <img src="/icon-192.png" alt="Stellwerk App Icon" width="56" height="56" style="border-radius:12px; flex-shrink:0;" />
+          <p style="margin:0;">Ohne App Store! Lege das Stellwerk als eigenes Vollbild-Symbol auf deinen Startbildschirm.</p>
+        </div>
+        <button type="button" id="btn-pwa-native-install" class="comic-btn btn-primary hidden">⬇️ Jetzt auf Startbildschirm installieren</button>
+        <div id="pwa-guide-ios" class="hub-wifi-card">
+          <strong>🍎 iPhone / iPad (Safari):</strong>
+          <p style="margin:6px 0 0;">Tippe unten/oben auf <strong>Teilen</strong> (□ mit Pfeil ↑) → <strong>„Zum Home-Bildschirm“</strong> → <strong>Hinzufügen</strong>.</p>
+        </div>
+        <div id="pwa-guide-android" class="hub-wifi-card">
+          <strong>🤖 Android (Chrome / Edge):</strong>
+          <p style="margin:6px 0 0;">Tippe oben rechts auf das <strong>⋮ Menü</strong> → <strong>„Zum Startbildschirm hinzufügen“</strong> / <strong>„App installieren“</strong>.</p>
+        </div>
+        <div id="pwa-guide-desktop" class="hub-wifi-card">
+          <strong>💻 Windows / macOS:</strong>
+          <p style="margin:6px 0 0;">In Chrome/Edge rechts in der Adressleiste auf das <strong>Installieren-Symbol</strong> (⊕) klicken.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js?v=2.29"></script>
+</body>
+
+</html>

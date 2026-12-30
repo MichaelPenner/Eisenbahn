@@ -1,0 +1,307 @@
+# =============================================================================
+# Smart Railway Control Center – Track-Closing Gleisschranke + WLED (ESP8266)
+# Hardware: ESP8266 (Wemos D1 Mini / NodeMCU) + 1× SG90 Servo + 2× WS2812B WLED
+#           + optionaler Piezo-Buzzer (Warnglocke)
+#
+# Besonderheit (Gleissperre / Bahnsperrschranke):
+#   - Der Schrankenbaum senkt sich DIREKT QUER ÜBER DIE BAHNGLEISE ab und
+#     blockiert den Zugverkehr physisch (ohne Autostraße!).
+#   - Ist die Schranke geschlossen ("closed"), hält das Stellwerk heranfahrende
+#     Züge rechtzeitig vor dem gesperrten Gleisabschnitt an und fährt erst wieder
+#     los, wenn der Schrankenbaum oben und "open" bestätigt ist.
+#
+# Sichere, Strapping-freie Pinbelegung (Wemos D1 Mini / NodeMCU):
+#   D5 (GPIO14) -> SG90 Servo Signal (Gleisschrankenbaum, 50 Hz esp8266_pwm)
+#   RX (GPIO3)  -> 2× WS2812B WLED Signallichter DIN (über 330Ω, ESP8266_DMA)
+#   D7 (GPIO13) -> Optionaler Passiv-Buzzer / Klingel (nach GND)
+#   5V / GND    -> 5V USB Netzteil + 470µF Elko parallel an 5V/GND (Brownout-Schutz!)
+#
+# Ablauf beim Sperren & Freigeben des Gleises:
+#   1. Gleis sperren (Schließen): WLED Signallichter wechseln auf rotes
+#      Wechselblinken (+ optional Warnglocke) für 1.0s Vorwarnung -> dann senkt
+#      sich der SG90 Schrankenbaum sanft in 900ms quer über das Gleis ab ->
+#      Status "closed" bestätigt.
+#   2. Gleis freigeben (Öffnen): SG90 Servo hebt Schrankenbaum sanft in 900ms
+#      senkrecht aus dem Lichtraumprofil -> danach schalten WLED Signallichter
+#      auf ruhiges Grün ("Freie Fahrt") -> Status "open" bestätigt.
+#   3. Auto-Detach nach 1.3s verhindert Servo-Brummen und Überhitzung!
+# =============================================================================
+
+substitutions:
+  device_name: "schranke-1"
+  friendly_name: "Schranke #1"
+  esp8266_board: "d1_mini"         # "d1_mini" (Wemos D1 Mini) oder "nodemcuv2"
+  pin_servo_1: "D5"                # GPIO14 (kein Strapping-Pin)
+  pin_wled_data: "GPIO3"           # RX     (Hardware ESP8266_DMA für flackerfreie WS2812B!)
+  wled_num_leds: "2"               # 2× WS2812B am Signalkopf (0 = Oben, 1 = Unten)
+  pin_buzzer: "D7"                 # GPIO13 (optionaler passiver Buzzer)
+  open_pos_default: "50"           # Schranke OFFEN (senkrecht, Gleis frei, -100 .. +100 %)
+  closed_pos_default: "-50"        # Schranke GESCHLOSSEN (waagerecht über Gleis, -100 .. +100 %)
+  pre_flash_ms: "1000ms"           # Vorwarn-Blinkzeit vor dem Absenken
+  travel_ms: "900ms"               # Laufzeit des SG90 Schrankenbaums
+
+esphome:
+  name: ${device_name}
+  friendly_name: ${friendly_name}
+  name_add_mac_suffix: false
+  on_boot:
+    priority: -100
+    then:
+      - light.turn_on:
+          id: wled_signal
+          effect: "Signal Automatik"
+          brightness: 80%
+      - script.execute: open_barrier
+
+esp8266:
+  board: ${esp8266_board}
+
+logger:
+  level: INFO
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+  - platform: web_server
+
+safe_mode:
+  boot_is_good_after: 1min
+  num_attempts: 5
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  fast_connect: true
+  power_save_mode: none
+  ap:
+    ssid: "${device_name}-fallback"
+    password: !secret fallback_ap_password
+
+captive_portal:
+
+web_server:
+  port: 80
+  version: 3
+  local: true
+
+# WLED UDP Realtime Listener (Port 21324) für externe Sync-Effekte
+wled:
+
+globals:
+  - id: warning_active
+    type: bool
+    restore_value: no
+    initial_value: 'false'
+
+# =============================================================================
+# Ausgänge: 1× SG90 Servo (50 Hz ESP8266 PWM) + optionaler Buzzer
+# =============================================================================
+output:
+  - platform: esp8266_pwm
+    id: servo_1_pwm
+    pin: ${pin_servo_1}
+    frequency: 50Hz
+
+  - platform: esp8266_pwm
+    id: buzzer_pwm
+    pin: ${pin_buzzer}
+
+servo:
+  - id: barrier_servo_1
+    output: servo_1_pwm
+    min_level: 2.5%
+    idle_level: 7.5%
+    max_level: 12.5%
+    auto_detach_time: 1300ms
+    transition_length: 850ms
+
+# =============================================================================
+# 2× WS2812B WLED Signallichter (Hardware DMA auf GPIO3 / RX)
+#   - Gleis frei ("open"):   LED 1 (unten) leuchtet ruhig Grün
+#   - Gleis gesperrt ("closed"/closing): LED 0 & 1 blinken abwechselnd Rot!
+# =============================================================================
+light:
+  - platform: neopixelbus
+    id: wled_signal
+    name: "WLED Signal"
+    type: GRB
+    variant: WS2812
+    pin: ${pin_wled_data}
+    method: ESP8266_DMA
+    num_leds: ${wled_num_leds}
+    default_transition_length: 80ms
+    effects:
+      - addressable_lambda:
+          name: "Signal Automatik"
+          update_interval: 120ms
+          lambda: |-
+            if (id(warning_active)) {
+              bool phase = ((millis() / 380) % 2) == 0;
+              if (it.size() >= 1) it[0] = phase ? Color(255, 18, 18) : Color(25, 0, 0);
+              if (it.size() >= 2) it[1] = phase ? Color(25, 0, 0) : Color(255, 18, 18);
+            } else {
+              if (it.size() >= 1) it[0] = Color(0, 0, 0);
+              if (it.size() >= 2) it[1] = Color(0, 230, 50);
+            }
+      - wled:
+          name: "WLED Realtime"
+      - addressable_rainbow:
+          name: "Regenbogen"
+
+# =============================================================================
+# Warnglocke & Bewegungs-Skripte (Gleis sperren / freigeben)
+# =============================================================================
+script:
+  - id: ring_bell_once
+    mode: restart
+    then:
+      - if:
+          condition:
+            switch.is_on: bell_enabled
+          then:
+            - output.esp8266_pwm.set_frequency:
+                id: buzzer_pwm
+                frequency: 1180Hz
+            - output.set_level:
+                id: buzzer_pwm
+                level: 35%
+            - delay: 90ms
+            - output.turn_off: buzzer_pwm
+
+  - id: close_barrier
+    mode: restart
+    then:
+      - script.stop: open_barrier
+      - lambda: |-
+          id(warning_active) = true;
+          id(crossing_switch).publish_state(true);
+          id(barrier_cover).current_operation = cover::COVER_OPERATION_CLOSING;
+          id(barrier_cover).publish_state();
+      # 1. Vorwarnblinken (WLED Rot) + Klingel vor dem Absenken über die Gleise
+      - script.execute: ring_bell_once
+      - delay: 400ms
+      - script.execute: ring_bell_once
+      - delay: ${pre_flash_ms}
+      # 2. SG90 Servo senkt Schrankenbaum sanft quer über das Gleis ab
+      - lambda: |-
+          float pct = id(closed_position).state;
+          float level = std::max(-1.0f, std::min(1.0f, pct / 100.0f));
+          ESP_LOGI("schranke", "Gleisschranke SCHLIESSEN (Servo %.0f%%)", pct);
+          id(barrier_servo_1).write(level);
+      - script.execute: ring_bell_once
+      - delay: ${travel_ms}
+      # 3. Geschlossenen Zustand an Home Assistant & Stellwerk bestätigen
+      - lambda: |-
+          id(barrier_cover).position = cover::COVER_CLOSED;
+          id(barrier_cover).current_operation = cover::COVER_OPERATION_IDLE;
+          id(barrier_cover).publish_state();
+
+  - id: open_barrier
+    mode: restart
+    then:
+      - script.stop: close_barrier
+      - lambda: |-
+          id(barrier_cover).current_operation = cover::COVER_OPERATION_OPENING;
+          id(barrier_cover).publish_state();
+          float pct = id(open_position).state;
+          float level = std::max(-1.0f, std::min(1.0f, pct / 100.0f));
+          ESP_LOGI("schranke", "Gleisschranke ÖFFNEN (Servo %.0f%%)", pct);
+          id(barrier_servo_1).write(level);
+      - delay: ${travel_ms}
+      # Erst wenn der Schrankenbaum vollständig aus dem Lichtraumprofil gehoben ist:
+      # WLED auf Grün ("Frei") umschalten & Zustand bestätigen!
+      - lambda: |-
+          id(warning_active) = false;
+          id(crossing_switch).publish_state(false);
+          id(barrier_cover).position = cover::COVER_OPEN;
+          id(barrier_cover).current_operation = cover::COVER_OPERATION_IDLE;
+          id(barrier_cover).publish_state();
+
+# =============================================================================
+# Home Assistant / Stellwerk Entities
+#   - cover.<device>_barrier     ("open" / "closed") -> empfohlen im Stellwerk-Editor!
+#   - switch.<device>_crossing   (ON = Gleis zu / OFF = Gleis frei)
+#   - light.<device>_wled_signal (2× WS2812B WLED Signal)
+# =============================================================================
+cover:
+  - platform: template
+    id: barrier_cover
+    name: "Barrier"
+    device_class: gate
+    optimistic: false
+    open_action:
+      - script.execute: open_barrier
+    close_action:
+      - script.execute: close_barrier
+
+switch:
+  - platform: template
+    id: crossing_switch
+    name: "Crossing"
+    icon: "mdi:boom-gate"
+    optimistic: false
+    turn_on_action:
+      - script.execute: close_barrier
+    turn_off_action:
+      - script.execute: open_barrier
+
+  - platform: template
+    id: bell_enabled
+    name: "Bell Sound"
+    icon: "mdi:bell-ring"
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+
+# Live-Feinjustage der SG90 Endlagen direkt in Home Assistant (im Flash gespeichert!)
+number:
+  - platform: template
+    id: open_position
+    name: "Open Position"
+    icon: "mdi:boom-gate-up"
+    entity_category: config
+    min_value: -100
+    max_value: 100
+    step: 1
+    unit_of_measurement: "%"
+    optimistic: true
+    restore_value: true
+    initial_value: ${open_pos_default}
+    on_value:
+      then:
+        - if:
+            condition:
+              lambda: 'return id(barrier_cover).position > 0.5f;'
+            then:
+              - script.execute: open_barrier
+
+  - platform: template
+    id: closed_position
+    name: "Closed Position"
+    icon: "mdi:boom-gate-down"
+    entity_category: config
+    min_value: -100
+    max_value: 100
+    step: 1
+    unit_of_measurement: "%"
+    optimistic: true
+    restore_value: true
+    initial_value: ${closed_pos_default}
+    on_value:
+      then:
+        - if:
+            condition:
+              lambda: 'return id(barrier_cover).position < 0.5f;'
+            then:
+              - script.execute: close_barrier
+
+button:
+  - platform: safe_mode
+    name: "Safe Mode (OTA)"
+    entity_category: diagnostic
+  - platform: restart
+    name: "Neustart"
+    entity_category: diagnostic

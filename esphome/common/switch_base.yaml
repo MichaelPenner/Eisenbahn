@@ -1,0 +1,443 @@
+# =============================================================================
+# Smart Railway Control Center – Universal SG90 Servo Switch + WLED (ESP8266)
+# Hardware: ESP8266 (Wemos D1 Mini / NodeMCU v2) + SG90 Mini-Servo + 2× WS2812B
+#
+# Sichere, Strapping-freie Pinbelegung (Wemos D1 Mini / NodeMCU):
+#   D5 (GPIO14) -> SG90 Servo Signal (50 Hz esp8266_pwm, Auto-Detach nach 650ms)
+#   RX (GPIO3)  -> 2× WS2812B WLED Signalmast DIN (über 330Ω, ESP8266_DMA)
+#   5V / GND    -> 5V USB Netzteil + 470µF Elko parallel an 5V/GND (Brownout-Schutz!)
+#
+# Besonderheit (Weichen-Bestätigung für das Stellwerk):
+#   - `select.<prefix>_branch` ("straight" | "diverge") ist NICHT optimistic!
+#   - Erst NACHDEM der SG90 Servo die Endposition erreicht hat (`servo_settle_ms`),
+#     meldet der ESP den neuen Zustand an Home Assistant / das Stellwerk zurück.
+#   - Dadurch wartet ein heranfahrender Zug garantiert, bis die Weiche sicher
+#     umgestellt und vom Hub bestätigt wurde!
+#   - `auto_detach_time: 650ms` schaltet das PWM-Signal nach dem Umstellen ab,
+#     sodass der SG90 nicht brummt, keinen Ruhestrom zieht und nicht überhitzt.
+#   - Endanschläge (`Straight Position` / `Diverge Position`) lassen sich live in
+#     Home Assistant feinjustieren, ohne den ESP neu flashen zu müssen!
+#   - `light.<prefix>_wled_signal` zeigt automatisch Signalbilder (Hp1 Grün / Hp2
+#     Grün+Gelb / Cyan-Puls beim Stellen) und unterstützt WLED Realtime (UDP 21324).
+# =============================================================================
+
+substitutions:
+  device_name: "weiche-1"
+  friendly_name: "Weiche #1"
+  esp8266_board: "d1_mini"         # "d1_mini" (Wemos D1 Mini) oder "nodemcuv2"
+  pin_servo_pwm: "D5"              # GPIO14 (kein Strapping-Pin)
+  pin_wled_data: "GPIO3"           # RX     (Hardware ESP8266_DMA für flackerfreie WS2812B!)
+  wled_num_leds: "2"               # 2× WS2812B am Signalmast (0 = Unten, 1 = Oben)
+  straight_pos_default: "-25"      # Standard-Endanschlag Geradeaus (-100 .. +100 %)
+  diverge_pos_default: "25"        # Standard-Endanschlag Abzweig   (-100 .. +100 %)
+  overdrive_default: "4"           # Kurzzeit-Übersteuerung (%) gegen Hängenbleiben vor Rückfederung
+  servo_settle_ms: "400ms"         # Wartezeit bis SG90 sicher am Anschlag ist
+
+esphome:
+  name: ${device_name}
+  friendly_name: ${friendly_name}
+  name_add_mac_suffix: false
+  on_boot:
+    priority: -100
+    then:
+      - light.turn_on:
+          id: wled_signal
+          effect: "Signal Automatik"
+          brightness: 75%
+      # Beim Einschalten definiert auf Geradeaus stellen und bestätigen
+      - script.execute:
+          id: move_switch
+          target_branch: "straight"
+
+esp8266:
+  board: ${esp8266_board}
+  restore_from_flash: true
+
+preferences:
+  flash_write_interval: 5s
+
+globals:
+  - id: restore_diverge_tmp
+    type: bool
+    restore_value: false
+    initial_value: "false"
+
+logger:
+  level: INFO
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+  - platform: web_server
+
+safe_mode:
+  boot_is_good_after: 1min
+  num_attempts: 5
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  fast_connect: true
+  power_save_mode: none
+  ap:
+    ssid: "${device_name}-fallback"
+    password: !secret fallback_ap_password
+
+captive_portal:
+
+web_server:
+  port: 80
+  version: 3
+  local: true
+
+# WLED UDP Realtime Listener (Port 21324) für externe Sync-Effekte
+wled:
+
+# =============================================================================
+# SG90 Mini-Servo (50 Hz ESP8266 PWM, Auto-Detach verhindert Brummen & Überhitzen)
+# =============================================================================
+output:
+  - platform: esp8266_pwm
+    id: switch_servo_pwm
+    pin: ${pin_servo_pwm}
+    frequency: 50Hz
+
+servo:
+  - id: switch_servo
+    output: switch_servo_pwm
+    min_level: 2.5%
+    idle_level: 7.5%
+    max_level: 12.5%
+    auto_detach_time: 950ms
+    transition_length: 0s
+
+# =============================================================================
+# 2× WS2812B WLED Signalmast (Hardware DMA auf GPIO3 / RX – null Servo-Jitter!)
+# =============================================================================
+light:
+  - platform: neopixelbus
+    id: wled_signal
+    name: "WLED Signal"
+    type: GRB
+    variant: WS2812
+    pin: ${pin_wled_data}
+    method: ESP8266_DMA
+    num_leds: ${wled_num_leds}
+    default_transition_length: 120ms
+    effects:
+      - addressable_lambda:
+          name: "Signal Automatik"
+          update_interval: 120ms
+          lambda: |-
+            if (id(switch_moving).state) {
+              bool pulse = ((millis() / 180) % 2) == 0;
+              Color c = pulse ? Color(0, 180, 255) : Color(0, 50, 90);
+              it.all() = c;
+            } else if (id(branch).has_state() && id(branch).current_option() == "diverge") {
+              // Hp2 Abzweig: Unten Grün (LED 0), Oben Gelb/Amber (LED 1)
+              if (it.size() >= 1) it[0] = Color(0, 210, 45);
+              if (it.size() >= 2) it[1] = Color(255, 165, 0);
+            } else {
+              // Hp1 Geradeaus: Unten Grün (LED 0), Oben Aus (LED 1)
+              if (it.size() >= 1) it[0] = Color(0, 230, 50);
+              if (it.size() >= 2) it[1] = Color(0, 0, 0);
+            }
+      - wled:
+          name: "WLED Realtime"
+      - addressable_rainbow:
+          name: "Regenbogen"
+
+# =============================================================================
+# Bewegungs- & Bestätigungs-Skript
+# =============================================================================
+script:
+  - id: move_switch
+    mode: restart
+    parameters:
+      target_branch: string
+    then:
+      - binary_sensor.template.publish:
+          id: switch_moving
+          state: ON
+      - if:
+          condition:
+            lambda: 'return id(servo_overdrive).state > 0.5f;'
+          then:
+            - lambda: |-
+                float target_pct = (target_branch == "diverge")
+                  ? id(diverge_position).state
+                  : id(straight_position).state;
+                float other_pct = (target_branch == "diverge")
+                  ? id(straight_position).state
+                  : id(diverge_position).state;
+                float dir = (target_pct >= other_pct) ? 1.0f : -1.0f;
+                float od = id(servo_overdrive).state;
+                float push_pct = std::max(-100.0f, std::min(100.0f, target_pct + dir * od));
+                float level = push_pct / 100.0f;
+                ESP_LOGI("weiche", "Stelle Weiche auf %s (Overdrive %.0f%% -> %.0f%%)", target_branch.c_str(), push_pct, target_pct);
+                id(switch_servo).write(level);
+            - delay: 220ms
+            - lambda: |-
+                float target_pct = (target_branch == "diverge")
+                  ? id(diverge_position).state
+                  : id(straight_position).state;
+                float level = std::max(-1.0f, std::min(1.0f, target_pct / 100.0f));
+                id(switch_servo).write(level);
+            - delay: 220ms
+          else:
+            - lambda: |-
+                float pct = (target_branch == "diverge")
+                  ? id(diverge_position).state
+                  : id(straight_position).state;
+                float level = std::max(-1.0f, std::min(1.0f, pct / 100.0f));
+                ESP_LOGI("weiche", "Stelle Weiche auf %s (Servo %.0f%%)", target_branch.c_str(), pct);
+                id(switch_servo).write(level);
+            # Warte bis SG90 mechanisch am Endanschlag angekommen ist!
+            - delay: ${servo_settle_ms}
+      - binary_sensor.template.publish:
+          id: switch_moving
+          state: OFF
+      # Erst JETZT bestätigten Zustand an Home Assistant / Stellwerk melden!
+      - lambda: |-
+          id(branch).publish_state(target_branch);
+          id(diverge_switch).publish_state(target_branch == "diverge");
+
+  - id: calibration_sweep
+    mode: single
+    then:
+      - lambda: |-
+          id(restore_diverge_tmp) = id(branch).has_state() && id(branch).current_option() == "diverge";
+      - script.execute:
+          id: move_switch
+          target_branch: "straight"
+      - delay: 1000ms
+      - script.execute:
+          id: move_switch
+          target_branch: "diverge"
+      - delay: 1000ms
+      - script.execute:
+          id: move_switch
+          target_branch: "straight"
+      - delay: 1000ms
+      - script.execute:
+          id: move_switch
+          target_branch: "diverge"
+      - delay: 1000ms
+      - if:
+          condition:
+            lambda: 'return id(restore_diverge_tmp);'
+          then:
+            - script.execute:
+                id: move_switch
+                target_branch: "diverge"
+          else:
+            - script.execute:
+                id: move_switch
+                target_branch: "straight"
+
+  - id: unstick_switch
+    mode: single
+    then:
+      - lambda: |-
+          id(restore_diverge_tmp) = id(branch).has_state() && id(branch).current_option() == "diverge";
+      - repeat:
+          count: 3
+          then:
+            - script.execute:
+                id: move_switch
+                target_branch: "straight"
+            - delay: 650ms
+            - script.execute:
+                id: move_switch
+                target_branch: "diverge"
+            - delay: 650ms
+      - if:
+          condition:
+            lambda: 'return id(restore_diverge_tmp);'
+          then:
+            - script.execute:
+                id: move_switch
+                target_branch: "diverge"
+          else:
+            - script.execute:
+                id: move_switch
+                target_branch: "straight"
+
+# =============================================================================
+# Home Assistant / Stellwerk Entities
+#   Haupt-Entity für den Editor: select.<device_name_underscore>_branch
+#   Alternativ für HA-Dashboards: switch.<device_name_underscore>_diverge
+#   WLED Signalmast:              light.<device_name_underscore>_wled_signal
+# =============================================================================
+select:
+  - platform: template
+    id: branch
+    name: "Branch"
+    icon: "mdi:call-split"
+    options:
+      - "straight"
+      - "diverge"
+    optimistic: false
+    set_action:
+      - script.execute:
+          id: move_switch
+          target_branch: !lambda 'return x;'
+
+switch:
+  - platform: template
+    id: diverge_switch
+    name: "Diverge"
+    icon: "mdi:directions-fork"
+    optimistic: false
+    turn_on_action:
+      - script.execute:
+          id: move_switch
+          target_branch: "diverge"
+    turn_off_action:
+      - script.execute:
+          id: move_switch
+          target_branch: "straight"
+
+binary_sensor:
+  - platform: template
+    id: switch_moving
+    name: "Moving"
+    device_class: moving
+
+# Live-Feinjustage der SG90-Endanschläge direkt in Home Assistant (gespeichert im Flash!)
+number:
+  - platform: template
+    id: straight_position
+    name: "Straight Position"
+    icon: "mdi:arrow-up-bold"
+    entity_category: config
+    min_value: -100
+    max_value: 100
+    step: 1
+    unit_of_measurement: "%"
+    optimistic: true
+    restore_value: true
+    initial_value: ${straight_pos_default}
+    on_value:
+      then:
+        - if:
+            condition:
+              lambda: 'return id(branch).has_state() && id(branch).current_option() == "straight";'
+            then:
+              - script.execute:
+                  id: move_switch
+                  target_branch: "straight"
+
+  - platform: template
+    id: diverge_position
+    name: "Diverge Position"
+    icon: "mdi:arrow-top-right-bold-outline"
+    entity_category: config
+    min_value: -100
+    max_value: 100
+    step: 1
+    unit_of_measurement: "%"
+    optimistic: true
+    restore_value: true
+    initial_value: ${diverge_pos_default}
+    on_value:
+      then:
+        - if:
+            condition:
+              lambda: 'return id(branch).has_state() && id(branch).current_option() == "diverge";'
+            then:
+              - script.execute:
+                  id: move_switch
+                  target_branch: "diverge"
+
+  - platform: template
+    id: servo_overdrive
+    name: "Overdrive"
+    icon: "mdi:speedometer"
+    entity_category: config
+    min_value: 0
+    max_value: 15
+    step: 1
+    unit_of_measurement: "%"
+    optimistic: true
+    restore_value: true
+    initial_value: ${overdrive_default}
+
+  - platform: template
+    id: servo_live_pos
+    name: "Servo Live Test"
+    icon: "mdi:tune-variant"
+    entity_category: config
+    min_value: -100
+    max_value: 100
+    step: 1
+    unit_of_measurement: "%"
+    optimistic: false
+    initial_value: 0
+    set_action:
+      - lambda: |-
+          id(servo_live_pos).publish_state(x);
+          float level = std::max(-1.0f, std::min(1.0f, x / 100.0f));
+          ESP_LOGI("weiche", "Live Test Servo: %.0f%%", x);
+          id(switch_servo).write(level);
+
+button:
+  - platform: template
+    name: "Center Servo (0%)"
+    icon: "mdi:crosshairs-gps"
+    entity_category: config
+    on_press:
+      - number.set:
+          id: servo_live_pos
+          value: 0
+  - platform: template
+    name: "Save Live -> Straight"
+    icon: "mdi:content-save-move"
+    entity_category: config
+    on_press:
+      - lambda: |-
+          float val = id(servo_live_pos).state;
+          if (!std::isnan(val)) {
+            auto call = id(straight_position).make_call();
+            call.set_value(val);
+            call.perform();
+          }
+      - script.execute:
+          id: move_switch
+          target_branch: "straight"
+  - platform: template
+    name: "Save Live -> Diverge"
+    icon: "mdi:content-save-move-outline"
+    entity_category: config
+    on_press:
+      - lambda: |-
+          float val = id(servo_live_pos).state;
+          if (!std::isnan(val)) {
+            auto call = id(diverge_position).make_call();
+            call.set_value(val);
+            call.perform();
+          }
+      - script.execute:
+          id: move_switch
+          target_branch: "diverge"
+  - platform: template
+    name: "Calibration Sweep Test"
+    icon: "mdi:swap-horizontal-bold"
+    entity_category: config
+    on_press:
+      - script.execute: calibration_sweep
+  - platform: template
+    name: "Weiche Freifahren (Unstick)"
+    icon: "mdi:wrench-clock"
+    on_press:
+      - script.execute: unstick_switch
+  - platform: safe_mode
+    name: "Safe Mode (OTA)"
+    entity_category: diagnostic
+  - platform: restart
+    name: "Neustart"
+    entity_category: diagnostic

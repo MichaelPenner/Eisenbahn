@@ -1,0 +1,295 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 920" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <style>
+      .title { font-size: 22px; font-weight: 700; fill: #1e293b; }
+      .subtitle { font-size: 13px; fill: #475569; }
+      .box-title { font-size: 14px; font-weight: 700; fill: #0f172a; }
+      .box-sub { font-size: 11px; fill: #475569; }
+      .pin-lbl { font-size: 11px; font-weight: 600; fill: #1e293b; }
+      .wire-lbl { font-size: 10px; font-weight: 600; fill: #334155; }
+      .warn { font-size: 11px; font-weight: 600; fill: #b91c1c; }
+      .ok { font-size: 11px; font-weight: 600; fill: #15803d; }
+      .zone-lbl { font-size: 12px; font-weight: 700; letter-spacing: 0.6px; }
+    </style>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1320" height="920" rx="14" fill="#f8fafc"/>
+  <rect x="16" y="16" width="1288" height="888" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="40" y="52" class="title">Smart Railway 2-Wagon Coal Train – Complete Electrical Wiring Diagram (v3)</text>
+  <text x="40" y="74" class="subtitle">XIAO ESP32-C6 · 18650 + TP4056 + 3× Pogo Pins · HW-627 (DRV8833) · RC522 Mini · MAX98357A + 2030 Speaker · Seeed Grove Atomizer (EN) · 3× WS2812B</text>
+
+  <!-- Wire Legend -->
+  <g transform="translate(916, 36)">
+    <rect x="0" y="0" width="364" height="44" rx="8" fill="#f1f5f9" stroke="#cbd5e1"/>
+    <line x1="14" y1="15" x2="36" y2="15" stroke="#dc2626" stroke-width="3"/>
+    <text x="42" y="19" class="wire-lbl">Battery / 5V Rail</text>
+    <line x1="130" y1="15" x2="152" y2="15" stroke="#ea580c" stroke-width="3"/>
+    <text x="158" y="19" class="wire-lbl">3.3V Logic</text>
+    <line x1="242" y1="15" x2="264" y2="15" stroke="#1e293b" stroke-width="3"/>
+    <text x="270" y="19" class="wire-lbl">Common GND</text>
+    <line x1="14" y1="33" x2="36" y2="33" stroke="#2563eb" stroke-width="2.5"/>
+    <text x="42" y="37" class="wire-lbl">SPI / I2S Bus</text>
+    <line x1="130" y1="33" x2="152" y2="33" stroke="#16a34a" stroke-width="2.5"/>
+    <text x="158" y="37" class="wire-lbl">PWM / GPIO / EN</text>
+    <line x1="242" y1="33" x2="264" y2="33" stroke="#9333ea" stroke-width="2.5"/>
+    <text x="270" y="37" class="wire-lbl">ADC / Sense</text>
+  </g>
+
+  <!-- Wagon Zone Framing Banners -->
+  <rect x="30" y="92" width="810" height="702" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="8 5"/>
+  <rect x="44" y="83" width="320" height="22" rx="6" fill="#1e293b"/>
+  <text x="204" y="98" text-anchor="middle" class="zone-lbl" fill="#f8fafc">WAGON 2: COAL TENDER (MCU, POWER, RFID, AUDIO)</text>
+
+  <rect x="884" y="92" width="404" height="702" rx="12" fill="#fff7ed" stroke="#fdba74" stroke-width="1.5" stroke-dasharray="8 5"/>
+  <rect x="900" y="83" width="372" height="22" rx="6" fill="#c2410c"/>
+  <text x="1086" y="98" text-anchor="middle" class="zone-lbl" fill="#ffffff">WAGON 1: STEAM LOCO (MOTOR, 5V BOOST, STEAM, LEDS)</text>
+
+  <!-- Wired Coupler Channel Indicator -->
+  <rect x="844" y="290" width="36" height="360" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="862" y="470" text-anchor="middle" font-size="11" font-weight="700" fill="#92400e" transform="rotate(-90 862 470)">WIRED DRAWBAR COUPLER (6–7 FLEX WIRES)</text>
+
+  <!-- =================================================================== -->
+  <!-- CENTER-LEFT (WAGON 2): SEEED STUDIO XIAO ESP32-C6                   -->
+  <!-- =================================================================== -->
+  <g transform="translate(460, 224)" filter="url(#shadow)">
+    <rect x="0" y="0" width="310" height="446" rx="14" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
+    <rect x="113" y="-12" width="84" height="24" rx="5" fill="#94a3b8" stroke="#475569" stroke-width="1.5"/>
+    <text x="155" y="5" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">USB-C (OTA)</text>
+
+    <text x="155" y="42" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">Seeed Studio XIAO</text>
+    <text x="155" y="61" text-anchor="middle" font-size="14" font-weight="700" fill="#38bdf8">ESP32-C6</text>
+    <text x="155" y="79" text-anchor="middle" font-size="10" fill="#94a3b8">13 Strapping-Free GPIOs · Tender Front Bay</text>
+
+    <!-- Left Edge Pins (D0-D6) -->
+    <circle cx="0" cy="112" r="7" fill="#fbbf24" stroke="#0f172a" stroke-width="1.5"/>
+    <text x="16" y="116" font-size="11" font-weight="700" fill="#fde68a">D0 · GPIO0 (Bat ADC)</text>
+
+    <circle cx="0" cy="152" r="7" fill="#fbbf24" stroke="#0f172a" stroke-width="1.5"/>
+    <text x="16" y="156" font-size="11" font-weight="700" fill="#fde68a">D1 · GPIO1 (5V Sense)</text>
+
+    <circle cx="0" cy="192" r="7" fill="#fbbf24" stroke="#0f172a" stroke-width="1.5"/>
+    <text x="16" y="196" font-size="11" font-weight="700" fill="#fde68a">D2 · GPIO2 (Motor IN1)</text>
+
+    <circle cx="0" cy="232" r="7" fill="#fbbf24" stroke="#0f172a" stroke-width="1.5"/>
+    <text x="16" y="236" font-size="11" font-weight="700" fill="#fde68a">D3 · GPIO21 (Motor IN2)</text>
+
+    <circle cx="0" cy="272" r="7" fill="#fbbf24" stroke="#0f172a" stroke-width="1.5"/>
+    <text x="16" y="276" font-size="11" font-weight="700" fill="#fde68a">D4 · GPIO22 (I2S BCLK)</text>
+
+    <circle cx="0" cy="312" r="7" fill="#fbbf24" stroke="#0f172a" stroke-width="1.5"/>
+    <text x="16" y="316" font-size="11" font-weight="700" fill="#fde68a">D5 · GPIO23 (I2S LRC)</text>
+
+    <circle cx="0" cy="352" r="7" fill="#fbbf24" stroke="#0f172a" stroke-width="1.5"/>
+    <text x="16" y="356" font-size="11" font-weight="700" fill="#fde68a">D6 · GPIO16 (I2S DIN)</text>
+
+    <!-- Right Edge Pins (5V, GND, 3V3, D10-D7) -->
+    <circle cx="310" cy="112" r="7" fill="#ef4444" stroke="#0f172a" stroke-width="1.5"/>
+    <text x="294" y="116" text-anchor="end" font-size="11" font-weight="700" fill="#fca5a5">5V (USB only)</text>
+
+    <circle cx="310" cy="152" r="7" fill="#64748b" stroke="#0f172a" stroke-width="1.5"/>
+    <text x="294" y="156" text-anchor="end" font-size="11" font-weight="700" fill="#cbd5e1">GND</text>
+
+    <circle cx="310" cy="192" r="7" fill="#f97316" stroke="#0f172a" stroke-width="1.5"/>
+    <text x="294" y="196" text-anchor="end" font-size="11" font-weight="700" fill="#fdba74">3V3 OUT</text>
+
+    <circle cx="310" cy="232" r="7" fill="#fbbf24" stroke="#0f172a" stroke-width="1.5"/>
+    <text x="294" y="236" text-anchor="end" font-size="11" font-weight="700" fill="#fde68a">D10 · GPIO18</text>
+
+    <circle cx="310" cy="272" r="7" fill="#fbbf24" stroke="#0f172a" stroke-width="1.5"/>
+    <text x="294" y="276" text-anchor="end" font-size="11" font-weight="700" fill="#fde68a">D9 · GPIO20</text>
+
+    <circle cx="310" cy="312" r="7" fill="#fbbf24" stroke="#0f172a" stroke-width="1.5"/>
+    <text x="294" y="316" text-anchor="end" font-size="11" font-weight="700" fill="#fde68a">D8 · GPIO19</text>
+
+    <circle cx="310" cy="352" r="7" fill="#fbbf24" stroke="#0f172a" stroke-width="1.5"/>
+    <text x="294" y="356" text-anchor="end" font-size="11" font-weight="700" fill="#fde68a">D7 · GPIO17</text>
+
+    <!-- Back Pads Area -->
+    <rect x="16" y="378" width="278" height="54" rx="8" fill="#0f172a" stroke="#334155" stroke-dasharray="4 3"/>
+    <text x="155" y="394" text-anchor="middle" font-size="10" font-weight="700" fill="#94a3b8">BACK SOLDER PADS (UNDERSIDE)</text>
+    <circle cx="48" cy="414" r="6" fill="#ef4444"/>
+    <text x="48" y="428" text-anchor="middle" font-size="9" font-weight="700" fill="#fca5a5">BAT+</text>
+    <circle cx="104" cy="414" r="6" fill="#64748b"/>
+    <text x="104" y="428" text-anchor="middle" font-size="9" font-weight="700" fill="#cbd5e1">BAT-</text>
+    <circle cx="178" cy="414" r="6" fill="#22c55e"/>
+    <text x="178" y="428" text-anchor="middle" font-size="9" font-weight="700" fill="#86efac">MTCK (G6)</text>
+    <circle cx="256" cy="414" r="6" fill="#22c55e"/>
+    <text x="256" y="428" text-anchor="middle" font-size="9" font-weight="700" fill="#86efac">MTDO (G7)</text>
+  </g>
+
+  <!-- =================================================================== -->
+  <!-- TOP-LEFT (WAGON 2): 18650 + TP4056 + 3x POGO PINS + DIVIDERS        -->
+  <!-- =================================================================== -->
+  <g transform="translate(46, 118)" filter="url(#shadow)">
+    <rect x="0" y="0" width="356" height="236" rx="10" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.5"/>
+    <text x="14" y="23" class="box-title">1. Power: 18650 + TP4056 USB-C + 3× Pogo Pins</text>
+    <text x="14" y="39" class="box-sub">Wagon 2 Tender · Bidirectional Track Charging (- / +5V / -)</text>
+
+    <rect x="14" y="48" width="156" height="72" rx="6" fill="#ffffff" stroke="#ef4444"/>
+    <text x="92" y="66" text-anchor="middle" class="pin-lbl">18650 → TP4056</text>
+    <text x="92" y="81" text-anchor="middle" class="box-sub">Cell → B+ / B- ONLY</text>
+    <text x="92" y="96" text-anchor="middle" class="box-sub">OUT+ / OUT- → Main Rail</text>
+    <text x="92" y="111" text-anchor="middle" class="box-sub">&amp; XIAO BAT+ / BAT-</text>
+
+    <rect x="180" y="48" width="162" height="72" rx="6" fill="#ffffff" stroke="#dc2626"/>
+    <text x="261" y="66" text-anchor="middle" class="pin-lbl">3× 6.5mm Pogo Pins</text>
+    <text x="261" y="81" text-anchor="middle" class="box-sub">Center (X=0): +5V → IN+</text>
+    <text x="261" y="96" text-anchor="middle" class="box-sub">Outer (±6.5): GND → IN-</text>
+    <text x="261" y="111" text-anchor="middle" class="ok">✓ Works both directions!</text>
+
+    <rect x="14" y="130" width="328" height="94" rx="6" fill="#faf5ff" stroke="#c084fc"/>
+    <text x="24" y="148" class="pin-lbl" fill="#6b21a8">Voltage Dividers (Safe 3.3V Logic Levels)</text>
+    <text x="24" y="166" class="box-sub">• Battery ADC (D0): OUT+ → <tspan font-weight="700" fill="#6b21a8">100kΩ</tspan> → D0 → <tspan font-weight="700" fill="#6b21a8">100kΩ</tspan> → GND</text>
+    <text x="24" y="182" class="box-sub">• 5V Charge Sense (D1): IN+ → <tspan font-weight="700" fill="#15803d">10kΩ</tspan> → D1 → <tspan font-weight="700" fill="#15803d">10kΩ</tspan> → GND</text>
+    <text x="24" y="198" class="box-sub">• Cutoff &lt; 3.20V protects cell · 0µA sense drain on battery!</text>
+    <text x="24" y="214" class="warn">⚠ Wake new TP4056 via USB-A→USB-C cable (not PD C-to-C)!</text>
+  </g>
+
+  <!-- Wires: Dividers to D0 & D1 -->
+  <path d="M 402 296 L 434 296 L 434 336 L 453 336" fill="none" stroke="#9333ea" stroke-width="2.5"/>
+  <text x="406" y="289" class="wire-lbl" fill="#6b21a8">100k/100k</text>
+  <path d="M 402 316 L 424 316 L 424 376 L 453 376" fill="none" stroke="#9333ea" stroke-width="2.5" stroke-dasharray="5 3"/>
+  <text x="406" y="330" class="wire-lbl" fill="#15803d">10k/10k</text>
+
+  <!-- =================================================================== -->
+  <!-- MID-LEFT (WAGON 2): XFW-ETLIVE RC522 MINI (SPI RFID)                -->
+  <!-- =================================================================== -->
+  <g transform="translate(46, 374)" filter="url(#shadow)">
+    <rect x="0" y="0" width="356" height="196" rx="10" fill="#eff6ff" stroke="#60a5fa" stroke-width="1.5"/>
+    <text x="14" y="23" class="box-title">2. RFID: XFW-ETLIVE RC522 Mini (SPI)</text>
+    <text x="14" y="39" class="box-sub">Wagon 2 Belly Pocket (37.5×25.1mm, Z=17.5mm · NTAG213)</text>
+
+    <text x="14" y="64" class="pin-lbl">• VCC      ← XIAO 3V3 (STRICTLY 3.3V!)</text>
+    <text x="14" y="81" class="pin-lbl">• GND      ← Common GND</text>
+    <text x="14" y="98" class="pin-lbl">• MOSI     ← D10 (GPIO18) · MISO → D9 (GPIO20)</text>
+    <text x="14" y="115" class="pin-lbl">• SCK      ← D8  (GPIO19) · SDA/CS ← D7 (GPIO17)</text>
+    <text x="14" y="135" class="ok">✓ RST → Tie directly to 3V3 (saves 1 GPIO)</text>
+    <text x="14" y="153" class="box-sub">• IRQ → Leave unconnected · Update interval 150ms</text>
+    <text x="14" y="176" class="warn">⚠ NEVER connect RC522 VCC to 5V or Battery+!</text>
+  </g>
+
+  <!-- Bus label connecting XIAO right side (D7-D10 + 3V3) down/around to RC522 inside Tender -->
+  <path d="M 777 456 L 804 456 L 804 198 L 430 198 L 430 472 L 402 472" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="4 3"/>
+  <text x="615" y="191" text-anchor="middle" class="wire-lbl" fill="#1d4ed8">Hardware SPI Bus inside Tender: D7(CS), D8(SCK), D9(MISO), D10(MOSI) + 3V3 &amp; GND</text>
+
+  <!-- =================================================================== -->
+  <!-- BOTTOM-LEFT (WAGON 2): MAX98357A I2S AMP + WAVESHARE 2030 SPEAKER   -->
+  <!-- =================================================================== -->
+  <g transform="translate(46, 590)" filter="url(#shadow)">
+    <rect x="0" y="0" width="356" height="186" rx="10" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/>
+    <text x="14" y="23" class="box-title">3. Audio: MAX98357A + 2030 8Ω Speaker</text>
+    <text x="14" y="39" class="box-sub">Wagon 2 Mid-Deck + Right Wall (30×20×5.5mm Waveshare 2030)</text>
+
+    <text x="14" y="64" class="pin-lbl">• BCLK ← D4 (GPIO22)</text>
+    <text x="14" y="81" class="pin-lbl">• LRC  ← D5 (GPIO23)</text>
+    <text x="14" y="98" class="pin-lbl">• DIN  ← D6 (GPIO16)</text>
+    <text x="14" y="115" class="pin-lbl">• VIN  ← TP4056 OUT+ (3.2–4.2V) · GND → GND</text>
+    <text x="14" y="133" class="box-sub">• SD: Floating (mono) · GAIN: Open (9dB) / GND (12dB)</text>
+    <text x="14" y="152" class="ok">✓ 1× 8Ω Cavity Speaker → Amp (+) &amp; (−)</text>
+    <text x="14" y="170" class="box-sub">16kHz PCM: Steam Whistle, Horn, Bell, Chug, Fire Crackle!</text>
+  </g>
+
+  <!-- Wires: D4/D5/D6 to MAX98357A -->
+  <path d="M 402 650 L 420 650 L 420 496 L 453 496" fill="none" stroke="#2563eb" stroke-width="2.5"/>
+  <path d="M 402 668 L 432 668 L 432 536 L 453 536" fill="none" stroke="#2563eb" stroke-width="2.5"/>
+  <path d="M 402 686 L 444 686 L 444 576 L 453 576" fill="none" stroke="#2563eb" stroke-width="2.5"/>
+
+  <!-- =================================================================== -->
+  <!-- TOP-RIGHT (WAGON 1): HW-627 (DRV8833) + N20 DUAL-SHAFT GEARMOTOR    -->
+  <!-- =================================================================== -->
+  <g transform="translate(902, 118)" filter="url(#shadow)">
+    <rect x="0" y="0" width="368" height="176" rx="10" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5"/>
+    <text x="14" y="23" class="box-title">4. Drive: HW-627 (DRV8833) + N20 Motor</text>
+    <text x="14" y="39" class="box-sub">Wagon 1 Front Bay · Ø28mm Rear Wheels (O-Ring Traction Tires)</text>
+
+    <text x="14" y="64" class="pin-lbl">• IN1  ← D2 (GPIO2)  [PWM Forward, 1 kHz]</text>
+    <text x="14" y="81" class="pin-lbl">• IN2  ← D3 (GPIO21) [PWM Reverse, 1 kHz]</text>
+    <text x="14" y="98" class="pin-lbl">• VCC  ← TP4056 OUT+ (via Drawbar) · GND → GND</text>
+    <text x="14" y="115" class="pin-lbl">• OUT1 / OUT2 → N20 Dual-Shaft Gearmotor</text>
+    <text x="14" y="138" class="warn">⚠ CRITICAL: Bridge solder jumper J2 on HW-627</text>
+    <text x="14" y="155" class="box-sub">   (ties EEP/SLEEP HIGH → saves 1 wire in coupler!)</text>
+  </g>
+
+  <!-- =================================================================== -->
+  <!-- MID-RIGHT (WAGON 1): 3x WS2812B LEDS (HEADLIGHTS + CAB FIREBOX!)    -->
+  <!-- =================================================================== -->
+  <g transform="translate(902, 314)" filter="url(#shadow)">
+    <rect x="0" y="0" width="368" height="164" rx="10" fill="#fefce8" stroke="#fde047" stroke-width="1.5"/>
+    <text x="14" y="23" class="box-title">5. Lights: 3× WS2812B RGB LEDs (2 Partitions)</text>
+    <text x="14" y="39" class="box-sub">Wagon 1 Front Lantern Slots + Top-Load Cab Firebox Holder</text>
+
+    <text x="14" y="64" class="pin-lbl">• DIN ← Back-Pad MTCK (GPIO6) via 330Ω resistor</text>
+    <text x="14" y="81" class="pin-lbl">• VCC ← TP4056 OUT+ (3.2–4.2V) · GND → GND</text>
+    <text x="14" y="102" class="ok">• LED 0 &amp; 1: Front Headlights (Left &amp; Right Slots)</text>
+    <text x="14" y="119" class="ok">• LED 2: Cab Firebox Glow (flickers in 4 windows!)</text>
+    <text x="14" y="140" class="box-sub">Chain DOUT → DIN: LED 0 (L) → LED 1 (R) → LED 2 (Cab)</text>
+    <text x="14" y="155" class="box-sub">Note: XIAO 5V pin is 0V on battery — use OUT+ rail!</text>
+  </g>
+
+  <!-- =================================================================== -->
+  <!-- BOTTOM-RIGHT (WAGON 1): SEEED GROVE WATER ATOMIZATION v1.0 + BOOST  -->
+  <!-- =================================================================== -->
+  <g transform="translate(902, 498)" filter="url(#shadow)">
+    <rect x="0" y="0" width="368" height="278" rx="10" fill="#ecfeff" stroke="#06b6d4" stroke-width="2"/>
+    <text x="14" y="24" class="box-title">6. Steam: Seeed Grove Water Atomization v1.0</text>
+    <text x="14" y="40" class="box-sub">Wagon 1 Dry Cab Floor + Extended 43.4mm 5V Boost Bay Below</text>
+
+    <!-- 5V Boost Sub-Box -->
+    <rect x="14" y="52" width="340" height="58" rx="7" fill="#ffffff" stroke="#ef4444" stroke-width="1.3"/>
+    <text x="24" y="70" class="pin-lbl" fill="#b91c1c">5V Step-Up Boost (MT3608 / XL6009, up to 42.6mm)</text>
+    <text x="24" y="86" class="box-sub">• IN+ / IN- ← TP4056 OUT+ / GND (via Drawbar)</text>
+    <text x="24" y="101" class="box-sub">• OUT+ (+5.0V regulated) → Seeed Grove VCC (5V)</text>
+
+    <!-- Seeed 4-Pin Grove Header -->
+    <rect x="14" y="120" width="340" height="108" rx="7" fill="#f0fdf4" stroke="#22c55e" stroke-width="1.5"/>
+    <text x="24" y="138" class="pin-lbl" fill="#166534">Seeed Grove 4-Pin Header (Direct Logic Enable!)</text>
+    <text x="24" y="156" class="pin-lbl">• 5V (VCC) ← 5V Boost OUT+ (~300–400mA)</text>
+    <text x="24" y="173" class="pin-lbl">• GND      ← Common GND (shared w/ Boost &amp; XIAO!)</text>
+    <text x="24" y="190" class="ok">• EN       ← Back-Pad MTDO (GPIO7) DIRECTLY!</text>
+    <text x="24" y="207" class="box-sub">• NC       → Leave UNCONNECTED (Not Connected)</text>
+    <text x="24" y="222" class="ok">✓ Built-in driver stage — NO external MOSFET needed!</text>
+
+    <text x="14" y="246" class="box-sub">• Output: JST 2-pin → Ø20mm Ceramic Piezo Disc in Chimney</text>
+    <text x="14" y="262" class="box-sub">• 21.6mL watertight Boiler tank + cotton wick · Syncs w/ chug!</text>
+  </g>
+
+  <!-- Main Power Bus across Drawbar Coupler (OUT+ and GND from Tender -> Loco) -->
+  <path d="M 508 638 L 508 726 L 826 726 L 826 560 L 902 560" fill="none" stroke="#dc2626" stroke-width="2.6" stroke-dasharray="6 4"/>
+  <path d="M 508 726 L 146 726 L 146 354" fill="none" stroke="#dc2626" stroke-width="2.6" stroke-dasharray="6 4"/>
+  <path d="M 564 638 L 564 748 L 836 748 L 836 582 L 902 582" fill="none" stroke="#1e293b" stroke-width="2.6" stroke-dasharray="6 4"/>
+  <path d="M 564 748 L 126 748 L 126 354" fill="none" stroke="#1e293b" stroke-width="2.6" stroke-dasharray="6 4"/>
+  <text x="480" y="719" text-anchor="middle" class="wire-lbl" fill="#dc2626">TP4056 OUT+ (3.2–4.2V) → XIAO BAT+ + MAX98357A + [Coupler] → HW-627 VCC + 5V Boost IN+ + 3× WS2812B VCC</text>
+  <text x="480" y="766" text-anchor="middle" class="wire-lbl">TP4056 OUT- (Common GND) → XIAO BAT- + ALL Tender &amp; Locomotive Modules (shared reference for EN!)</text>
+
+  <!-- Signal Wires across Drawbar Coupler: D2/D3 -> HW-627 -->
+  <path d="M 453 416 L 440 416 L 440 162 L 862 162 L 862 180 L 902 180" fill="none" stroke="#16a34a" stroke-width="2.2"/>
+  <path d="M 453 456 L 446 456 L 446 174 L 854 174 L 854 198 L 902 198" fill="none" stroke="#16a34a" stroke-width="2.2"/>
+  <text x="665" y="156" text-anchor="middle" class="wire-lbl" fill="#15803d">D2 (GPIO2) &amp; D3 (GPIO21) → [Coupler] → HW-627 IN1 / IN2</text>
+
+  <!-- MTCK (GPIO6) -> WS2812B via 330 Ohm -->
+  <path d="M 638 638 L 638 702 L 814 702 L 814 378 L 902 378" fill="none" stroke="#16a34a" stroke-width="2.5"/>
+  <rect x="794" y="370" width="42" height="16" rx="3" fill="#fef08a" stroke="#ca8a04"/>
+  <text x="815" y="382" text-anchor="middle" font-size="9" font-weight="700" fill="#854d0e">330Ω</text>
+
+  <!-- MTDO (GPIO7) -> Seeed Grove EN Direct -->
+  <path d="M 716 638 L 716 686 L 826 686 L 826 685 L 902 685" fill="none" stroke="#0891b2" stroke-width="2.8"/>
+  <text x="772" y="680" text-anchor="middle" class="wire-lbl" fill="#0e7490">MTDO (GPIO7) → EN</text>
+
+  <!-- Footer Summary -->
+  <rect x="30" y="814" width="1258" height="72" rx="8" fill="#f1f5f9" stroke="#cbd5e1"/>
+  <text x="660" y="837" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">
+    Coupler Wiring Summary (Tender → Loco): Only 6 wires needed if HW-627 J2 is bridged: (1) OUT+  (2) GND  (3) D2/IN1  (4) D3/IN2  (5) MTCK/LEDs  (6) MTDO/Seeed EN
+  </text>
+  <text x="660" y="857" text-anchor="middle" font-size="11" fill="#334155">
+    Seeed Grove Water Atomization v1.0: Connect 5V (from Boost), GND (common), and EN (directly to GPIO7). Leave NC unconnected — zero external MOSFET required!
+  </text>
+  <text x="660" y="875" text-anchor="middle" font-size="10.5" fill="#64748b">
+    Matched 1:1 to esphome/common/train_base.yaml &amp; cad/generate_locomotive_chassis.py (v3: 43.4mm boost bay, Ø3.35mm D-shaft, Ø2.80mm axle pins)
+  </text>
+</svg>

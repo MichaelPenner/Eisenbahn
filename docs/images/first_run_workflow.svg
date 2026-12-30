@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 420" font-family="Segoe UI, Arial, sans-serif">
+  <!-- Outer card -->
+  <rect width="1040" height="420" rx="14" fill="#f8fafc"/>
+  <rect x="14" y="14" width="1012" height="392" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="36" y="48" font-size="20" font-weight="700" fill="#0f172a">First-Run Setup &amp; Zero-Touch Pairing Workflow</text>
+  <text x="36" y="68" font-size="12" fill="#475569">Go from unboxed Charging Track Hub &amp; freshly flashed Locomotive to autonomous running in 5 quick steps</text>
+
+  <!-- Step 1 -->
+  <g transform="translate(34, 102)">
+    <rect x="0" y="0" width="176" height="222" rx="12" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+    <circle cx="88" cy="36" r="20" fill="#16a34a"/>
+    <text x="88" y="42" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">1</text>
+    <text x="88" y="76" text-anchor="middle" font-size="12.5" font-weight="700" fill="#14532d">Power &amp; Scan QR #1</text>
+    <text x="88" y="99" text-anchor="middle" font-size="10" fill="#334155">Plug 5V ≥ 2 A USB-C</text>
+    <text x="88" y="114" text-anchor="middle" font-size="10" fill="#334155">into Charging Track Hub.</text>
+    <!-- Mini QR badge -->
+    <rect x="58" y="128" width="60" height="48" rx="6" fill="#ffffff" stroke="#16a34a" stroke-width="1.5"/>
+    <rect x="66" y="136" width="14" height="14" fill="#0f172a"/>
+    <rect x="69" y="139" width="8" height="8" fill="#ffffff"/>
+    <rect x="71" y="141" width="4" height="4" fill="#0f172a"/>
+    <rect x="96" y="136" width="14" height="14" fill="#0f172a"/>
+    <rect x="99" y="139" width="8" height="8" fill="#ffffff"/>
+    <rect x="101" y="141" width="4" height="4" fill="#0f172a"/>
+    <rect x="66" y="156" width="14" height="12" fill="#0f172a"/>
+    <rect x="86" y="148" width="6" height="6" fill="#0f172a"/>
+    <rect x="96" y="156" width="6" height="6" fill="#0f172a"/>
+    <rect x="104" y="162" width="6" height="6" fill="#0f172a"/>
+    <text x="88" y="196" text-anchor="middle" font-size="9.4" font-weight="700" fill="#166534">SmartTrain-Setup</text>
+    <text x="88" y="210" text-anchor="middle" font-size="8.8" fill="#475569">pw: eisenbahn123</text>
+  </g>
+
+  <!-- Arrow 1->2 -->
+  <polygon points="215,205 229,213 215,221" fill="#94a3b8"/>
+
+  <!-- Step 2 -->
+  <g transform="translate(234, 102)">
+    <rect x="0" y="0" width="176" height="222" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+    <circle cx="88" cy="36" r="20" fill="#2563eb"/>
+    <text x="88" y="42" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">2</text>
+    <text x="88" y="76" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e3a8a">Connect Home Wi-Fi</text>
+    <text x="88" y="99" text-anchor="middle" font-size="10" fill="#334155">Open setup portal at</text>
+    <text x="88" y="114" text-anchor="middle" font-size="10" font-weight="700" fill="#1e40af">http://192.168.4.1</text>
+    <rect x="20" y="130" width="136" height="44" rx="7" fill="#ffffff" stroke="#93c5fd" stroke-width="1.4"/>
+    <text x="88" y="149" text-anchor="middle" font-size="9.6" font-weight="700" fill="#1e40af">Select SSID &amp; Password</text>
+    <text x="88" y="164" text-anchor="middle" font-size="9" fill="#475569">Saved securely in NVS</text>
+    <text x="88" y="196" text-anchor="middle" font-size="9.4" font-weight="700" fill="#1e40af">http://eisenbahn.local</text>
+    <text x="88" y="210" text-anchor="middle" font-size="8.8" fill="#475569">Hub LCD shows IP &amp; QR</text>
+  </g>
+
+  <!-- Arrow 2->3 -->
+  <polygon points="415,205 429,213 415,221" fill="#94a3b8"/>
+
+  <!-- Step 3 -->
+  <g transform="translate(434, 102)">
+    <rect x="0" y="0" width="176" height="222" rx="12" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
+    <circle cx="88" cy="36" r="20" fill="#7c3aed"/>
+    <text x="88" y="42" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">3</text>
+    <text x="88" y="76" text-anchor="middle" font-size="12.5" font-weight="700" fill="#4c1d95">Install Web App</text>
+    <text x="88" y="99" text-anchor="middle" font-size="10" fill="#334155">No App Store required!</text>
+    <text x="88" y="114" text-anchor="middle" font-size="10" fill="#334155">Tap <tspan font-weight="700" fill="#5b21b6">"Als App"</tspan> in top bar.</text>
+    <rect x="20" y="130" width="136" height="44" rx="7" fill="#ffffff" stroke="#c4b5fd" stroke-width="1.4"/>
+    <text x="88" y="149" text-anchor="middle" font-size="9.2" font-weight="700" fill="#5b21b6">iOS: Share → Home Screen</text>
+    <text x="88" y="164" text-anchor="middle" font-size="9.2" font-weight="700" fill="#5b21b6">Android: ⋮ → Install App</text>
+    <text x="88" y="196" text-anchor="middle" font-size="9.4" font-weight="700" fill="#5b21b6">Full-Screen PWA</text>
+    <text x="88" y="210" text-anchor="middle" font-size="8.8" fill="#475569">Auto-updates w/ Hub</text>
+  </g>
+
+  <!-- Arrow 3->4 -->
+  <polygon points="615,205 629,213 615,221" fill="#94a3b8"/>
+
+  <!-- Step 4 -->
+  <g transform="translate(634, 102)">
+    <rect x="0" y="0" width="176" height="222" rx="12" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+    <circle cx="88" cy="36" r="20" fill="#d97706"/>
+    <text x="88" y="42" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">4</text>
+    <text x="88" y="76" text-anchor="middle" font-size="12.5" font-weight="700" fill="#78350f">Pair Locomotive</text>
+    <text x="88" y="99" text-anchor="middle" font-size="10" fill="#334155">Set train on copper pad</text>
+    <text x="88" y="114" text-anchor="middle" font-size="10" fill="#334155">&amp; tap <tspan font-weight="700" fill="#92400e">"Zug koppeln"</tspan>.</text>
+    <!-- 3 pulse wave icon -->
+    <rect x="20" y="130" width="136" height="44" rx="7" fill="#ffffff" stroke="#fcd34d" stroke-width="1.4"/>
+    <polyline points="32,160 44,160 44,142 62,142 62,160 72,160 72,142 90,142 90,160 100,160 100,142 118,142 118,160 144,160"
+              fill="none" stroke="#d97706" stroke-width="2.4"/>
+    <text x="88" y="196" text-anchor="middle" font-size="9.4" font-weight="700" fill="#92400e">3× 300 ms 5V Pulses</text>
+    <text x="88" y="210" text-anchor="middle" font-size="8.8" fill="#475569">ESP-NOW hands over Wi-Fi</text>
+  </g>
+
+  <!-- Arrow 4->5 -->
+  <polygon points="815,205 829,213 815,221" fill="#94a3b8"/>
+
+  <!-- Step 5 -->
+  <g transform="translate(834, 102)">
+    <rect x="0" y="0" width="172" height="222" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+    <circle cx="86" cy="36" r="20" fill="#dc2626"/>
+    <text x="86" y="42" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">5</text>
+    <text x="86" y="76" text-anchor="middle" font-size="12.5" font-weight="700" fill="#7f1d1d">Drive &amp; Automate!</text>
+    <text x="86" y="99" text-anchor="middle" font-size="10" fill="#334155">Build your layout in the</text>
+    <text x="86" y="114" text-anchor="middle" font-size="10" fill="#334155">3D/2D Stellwerk Editor.</text>
+    <rect x="18" y="130" width="136" height="44" rx="7" fill="#ffffff" stroke="#fca5a5" stroke-width="1.4"/>
+    <text x="86" y="149" text-anchor="middle" font-size="9.2" font-weight="700" fill="#991b1b">Assign NFC Track UIDs</text>
+    <text x="86" y="164" text-anchor="middle" font-size="9.2" fill="#475569">Start Auto-Dispatcher</text>
+    <text x="86" y="196" text-anchor="middle" font-size="9.4" font-weight="700" fill="#991b1b">FPV · Steam · Audio</text>
+    <text x="86" y="210" text-anchor="middle" font-size="8.8" fill="#475569">Auto-returns to charge</text>
+  </g>
+
+  <!-- Bottom Safety & Reset Strip -->
+  <g transform="translate(34, 344)">
+    <rect x="0" y="0" width="972" height="44" rx="8" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text x="18" y="26" font-size="10.2" fill="#334155">
+      <tspan font-weight="700" fill="#0f172a">Quick Tips:</tspan>
+        •  Wake a new TP4056 briefly with a <tspan font-weight="700">USB-A → USB-C cable</tspan>
+        •  Hub <tspan font-weight="700">BOOT</tspan> button: short press cycles screens, hold <tspan font-weight="700">5 s</tspan> resets Wi-Fi
+        •  Future updates: <tspan font-weight="700">100% wireless OTA</tspan> (see ota.md)
+    </text>
+  </g>
+</svg>

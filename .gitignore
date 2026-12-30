@@ -1,0 +1,16 @@
+# PlatformIO build cache & downloaded dependencies (preserved locally)
+hub/.pio/
+
+# Python bytecode caches
+**/__pycache__/
+*.pyc
+*.pyo
+
+# ESPHome local secrets & build artifacts
+esphome/secrets.yaml
+esphome/.esphome/
+
+# Editor / OS metadata
+.vscode/
+.DS_Store
+Thumbs.db

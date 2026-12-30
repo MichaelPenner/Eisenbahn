@@ -1,0 +1,30 @@
+# =============================================================================
+# Weiche #1 – SG90 Mini-Servo Weichensteuerung + WLED Signal (ESP8266)
+# Hardware: Wemos D1 Mini (oder NodeMCU v2) + 1× SG90 Servo + 2× WS2812B WLED
+#
+# Erzeugt in Home Assistant:
+#   - select.weiche_1_branch         ("straight" | "diverge")  <- im Stellwerk-Editor eintragen!
+#   - switch.weiche_1_diverge        (OFF = Geradeaus, ON = Abzweig)
+#   - light.weiche_1_wled_signal     (2× WS2812B Signalmast mit WLED Realtime!)
+#   - number.weiche_1_straight_position / diverge_position / overdrive (flash-persistent!)
+#   - number.weiche_1_servo_live_test + Buttons: Center Servo (0%), Save Live -> Straight/Diverge,
+#     Calibration Sweep Test, Weiche Freifahren (Unstick)
+#
+# Für weitere Weichen einfach kopieren (z. B. weiche_2.yaml) und
+# device_name + friendly_name anpassen!
+# =============================================================================
+
+substitutions:
+  device_name: "weiche-1"          # Bindestrich -> HA Entity: select.weiche_1_branch
+  friendly_name: "Weiche #1"
+  esp8266_board: "d1_mini"         # "d1_mini" (Wemos D1 Mini) oder "nodemcuv2"
+  pin_servo_pwm: "D5"              # GPIO14 -> SG90 Weichen-Servo (50 Hz PWM, kein Strapping-Pin)
+  pin_wled_data: "GPIO3"           # RX     -> 2× WS2812B DIN über 330Ω (ESP8266 DMA!)
+  wled_num_leds: "2"               # LED 0 = Geradeaus (Grün), LED 1 = Abzweig (Gelb/Amber)
+  straight_pos_default: "-25"      # Geradeaus-Position (-100 .. +100 %, passend zum ±22° CAD-Hub)
+  diverge_pos_default: "25"        # Abzweig-Position   (-100 .. +100 %, passend zum ±22° CAD-Hub)
+  overdrive_default: "4"           # Kurzzeit-Übersteuerung (%) gegen Hängenbleiben
+  servo_settle_ms: "400ms"         # Zeit bis SG90 sicher eingerastet ist
+
+packages:
+  switch_base: !include common/switch_base.yaml

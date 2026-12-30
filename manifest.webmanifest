@@ -1,0 +1,19 @@
+{
+  "name": "Stellwerk – Smart Brio Eisenbahn",
+  "short_name": "Stellwerk",
+  "description": "Steuere Züge, Weichen, Schranken und Ladegleis-Hub direkt per WLAN.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#0F172A",
+  "theme_color": "#1B314C",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

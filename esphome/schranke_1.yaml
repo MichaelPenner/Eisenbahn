@@ -1,0 +1,29 @@
+# =============================================================================
+# Schranke #1 – Gleisschranke (sperrt die Bahngleise!) + WLED Signal (ESP8266)
+# Hardware: Wemos D1 Mini (oder NodeMCU v2) + 1× SG90 Servo + 2× WS2812B WLED
+#           + optionaler Passiv-Buzzer
+#
+# Erzeugt in Home Assistant:
+#   - cover.schranke_1_barrier         ("open" | "closed") <- im Stellwerk-Editor eintragen!
+#   - switch.schranke_1_crossing       (ON = Gleis GESPERRT, OFF = Gleis FREI)
+#   - light.schranke_1_wled_signal     (2× WS2812B: Grün = Frei / Wechselblinken Rot = Zu + WLED!)
+#   - number.schranke_1_open_position / closed_position    <- Live-Endlagenjustage in HA
+#   - switch.schranke_1_bell_sound     (Warnglocke an/aus)
+#
+# Für weitere Gleisschranken einfach kopieren (z. B. schranke_2.yaml) und
+# device_name + friendly_name anpassen!
+# =============================================================================
+
+substitutions:
+  device_name: "schranke-1"        # Bindestrich -> HA Entity: cover.schranke_1_barrier
+  friendly_name: "Schranke #1"
+  esp8266_board: "d1_mini"         # "d1_mini" (Wemos D1 Mini) oder "nodemcuv2"
+  pin_servo_1: "D5"                # GPIO14 -> SG90 Gleisschrankenbaum (50 Hz PWM)
+  pin_wled_data: "GPIO3"           # RX     -> 2× WS2812B WLED Signal DIN über 330Ω (DMA!)
+  wled_num_leds: "2"               # LED 0 = Rot (Halt), LED 1 = Grün (Frei) / Rot-Wechselblinker
+  pin_buzzer: "D7"                 # GPIO13 -> optionaler Passiv-Buzzer
+  open_pos_default: "50"           # Offen-Position (+90° senkrecht frei, -100 .. +100 %)
+  closed_pos_default: "-50"        # Geschlossen-Position (0° waagerecht über Gleis, -100 .. +100 %)
+
+packages:
+  schranke_base: !include common/schranke_base.yaml
